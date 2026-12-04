@@ -13,6 +13,9 @@ create table if not exists public.orders (
   created_at timestamptz not null default now()
 );
 
+-- Link orders to the signed-in customer so only that customer can see them.
+alter table public.orders add column if not exists user_id uuid references auth.users(id) on delete set null;
+
 -- SQL privileges (RLS policies below still decide which rows are accessible)
 grant usage on schema public to anon, authenticated;
 grant insert on table public.orders to anon, authenticated;
@@ -25,7 +28,8 @@ create policy "Public can submit orders"
 on public.orders for insert
 to anon, authenticated
 with check (
-  status = 'Новый'
+  (user_id is null or user_id = auth.uid())
+  and status = 'Новый'
   and length(trim(customer_name)) > 0
   and length(trim(phone)) > 0
   and length(trim(city)) > 0
@@ -40,6 +44,12 @@ create policy "Admin can read orders"
 on public.orders for select
 to authenticated
 using (auth.uid() = '6fdb13ff-41ae-4737-a109-357b7f38c993'::uuid);
+
+drop policy if exists "Customers can read own orders" on public.orders;
+create policy "Customers can read own orders"
+on public.orders for select
+to authenticated
+using (auth.uid() = user_id);
 
 drop policy if exists "Admin can update orders" on public.orders;
 create policy "Admin can update orders"
