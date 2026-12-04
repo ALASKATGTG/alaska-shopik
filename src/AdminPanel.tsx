@@ -170,7 +170,24 @@ export default function AdminPanel() {
   const updateOrderStatus = async (id: string, status: string) => {
     const { error } = await supabase.from('orders').update({ status }).eq('id', id)
     if (error) setMessage('Не удалось обновить заказ: ' + error.message)
-    else setOrders(current => current.map(order => order.id === id ? { ...order, status } : order))
+    else {
+      setOrders(current => current.map(order => order.id === id ? { ...order, status } : order))
+      setMessage('Статус заказа обновлён.')
+    }
+  }
+
+  const updateOrderDelivery = async (order: any) => {
+    const payload = {
+      delivery_status: order.delivery_status || 'Ожидает отправки',
+      tracking_number: order.tracking_number?.trim() || null,
+      tracking_url: order.tracking_url?.trim() || null,
+    }
+    const { error } = await supabase.from('orders').update(payload).eq('id', order.id)
+    if (error) setMessage('Не удалось сохранить доставку: ' + error.message)
+    else {
+      setOrders(current => current.map(item => item.id === order.id ? { ...item, ...payload } : item))
+      setMessage('Данные доставки сохранены.')
+    }
   }
 
   const signIn = async (event: FormEvent) => {
@@ -453,11 +470,25 @@ export default function AdminPanel() {
                       <div key={index}>{item.name} · {item.size} · {item.color} × {item.quantity} — {money(Number(item.line_total))}</div>
                     ))}
                   </div>
-                  <label className="admin-order-status">СТАТУС
+                  <label className="admin-order-status">СТАТУС ЗАКАЗА
                     <select value={order.status} onChange={event => updateOrderStatus(order.id, event.target.value)}>
                       {['Новый', 'Подтверждён', 'В обработке', 'Отправлен', 'Завершён', 'Отменён'].map(status => <option key={status}>{status}</option>)}
                     </select>
                   </label>
+                  <div className="admin-order-status">
+                    <label>СТАТУС ДОСТАВКИ
+                      <select value={order.delivery_status || 'Ожидает отправки'} onChange={event => setOrders(current => current.map(item => item.id === order.id ? { ...item, delivery_status: event.target.value } : item))}>
+                        {['Ожидает отправки', 'Передан перевозчику', 'В пути', 'Прибыл в пункт выдачи', 'Доставлен', 'Проблема с доставкой'].map(status => <option key={status}>{status}</option>)}
+                      </select>
+                    </label>
+                    <label>ТРЕК-НОМЕР
+                      <input value={order.tracking_number || ''} onChange={event => setOrders(current => current.map(item => item.id === order.id ? { ...item, tracking_number: event.target.value } : item))} placeholder="Введите трек-номер" />
+                    </label>
+                    <label>ССЫЛКА ДЛЯ ОТСЛЕЖИВАНИЯ
+                      <input type="url" value={order.tracking_url || ''} onChange={event => setOrders(current => current.map(item => item.id === order.id ? { ...item, tracking_url: event.target.value } : item))} placeholder="https://..." />
+                    </label>
+                    <button className="admin-primary" type="button" onClick={() => void updateOrderDelivery(order)}>СОХРАНИТЬ ДОСТАВКУ</button>
+                  </div>
                 </article>
               ))}
             </div>
