@@ -13,6 +13,11 @@ create table if not exists public.orders (
   created_at timestamptz not null default now()
 );
 
+-- SQL privileges (RLS policies below still decide which rows are accessible)
+grant usage on schema public to anon, authenticated;
+grant insert on table public.orders to anon, authenticated;
+grant select, update, delete on table public.orders to authenticated;
+
 alter table public.orders enable row level security;
 
 drop policy if exists "Public can submit orders" on public.orders;
