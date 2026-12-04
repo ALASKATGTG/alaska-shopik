@@ -49,6 +49,14 @@ export default function AdminPanel() {
   const [preview, setPreview] = useState('')
   const [orders, setOrders] = useState<any[]>([])
   const [ordersLoading, setOrdersLoading] = useState(false)
+  const [promoCodes, setPromoCodes] = useState<any[]>([])
+  const [promoCode, setPromoCode] = useState('')
+  const [promoType, setPromoType] = useState<'percent' | 'fixed'>('percent')
+  const [promoValue, setPromoValue] = useState('10')
+  const [promoMinOrder, setPromoMinOrder] = useState('0')
+  const [promoMaxUses, setPromoMaxUses] = useState('')
+  const [promoExpires, setPromoExpires] = useState('')
+  const [promoSaving, setPromoSaving] = useState(false)
 
   const isAdmin = userId === ADMIN_UID
 
@@ -81,6 +89,7 @@ export default function AdminPanel() {
     if (isAdmin) {
       void loadProducts()
       void loadOrders()
+      void loadPromoCodes()
     }
   }, [isAdmin])
 
@@ -105,6 +114,57 @@ export default function AdminPanel() {
     if (!error) setOrders(data ?? [])
     else setMessage('Ошибка загрузки заказов: ' + error.message)
     setOrdersLoading(false)
+  }
+
+  const loadPromoCodes = async () => {
+    const { data, error } = await supabase.from('promo_codes')
+      .select('*').order('created_at', { ascending: false })
+    if (error) setMessage('Ошибка загрузки промокодов: ' + error.message)
+    else setPromoCodes(data ?? [])
+  }
+
+  const createPromoCode = async (event: FormEvent) => {
+    event.preventDefault()
+    const code = promoCode.trim().toUpperCase().replace(/\\s+/g, '')
+    const value = Number(promoValue)
+    if (!/^[A-Z0-9_-]{3,40}$/.test(code) || !Number.isFinite(value) || value <= 0 ||
+      (promoType === 'percent' && value > 100)) {
+      setMessage('Проверь код и размер скидки. Процент должен быть от 1 до 100.')
+      return
+    }
+    setPromoSaving(true)
+    const { error } = await supabase.from('promo_codes').insert({
+      code, discount_type: promoType, discount_value: value,
+      min_order: Math.max(0, Number(promoMinOrder) || 0),
+      max_uses: promoMaxUses ? Math.max(1, Number(promoMaxUses)) : null,
+      expires_at: promoExpires ? new Date(promoExpires).toISOString() : null,
+      active: true,
+    })
+    setPromoSaving(false)
+    if (error) setMessage('Не удалось создать промокод: ' + error.message)
+    else {
+      setMessage('Промокод создан.')
+      setPromoCode('')
+      setPromoValue('10')
+      setPromoMinOrder('0')
+      setPromoMaxUses('')
+      setPromoExpires('')
+      await loadPromoCodes()
+    }
+  }
+
+  const togglePromoCode = async (promo: any) => {
+    const { error } = await supabase.from('promo_codes')
+      .update({ active: !promo.active }).eq('id', promo.id)
+    if (error) setMessage('Не удалось изменить промокод: ' + error.message)
+    else setPromoCodes(current => current.map(item => item.id === promo.id ? { ...item, active: !item.active } : item))
+  }
+
+  const deletePromoCode = async (promo: any) => {
+    if (!window.confirm(`Удалить промокод ${promo.code}?`)) return
+    const { error } = await supabase.from('promo_codes').delete().eq('id', promo.id)
+    if (error) setMessage('Не удалось удалить промокод: ' + error.message)
+    else setPromoCodes(current => current.filter(item => item.id !== promo.id))
   }
 
   const updateOrderStatus = async (id: string, status: string) => {
@@ -331,6 +391,37 @@ export default function AdminPanel() {
               ))}
             </div>
           )}
+        </section>
+        <section className="admin-list-section promo-admin-section">
+          <div className="admin-list-heading">
+            <div><span className="admin-kicker">DISCOUNT MANAGEMENT</span><h2>ПРОМОКОДЫ ({promoCodes.length})</h2></div>
+            <button className="admin-quiet" type="button" onClick={loadPromoCodes}>ОБНОВИТЬ</button>
+          </div>
+          <form className="admin-form promo-admin-form" onSubmit={createPromoCode}>
+            <div className="admin-form-grid">
+              <label className="admin-field">КОД<input value={promoCode} onChange={e => setPromoCode(e.target.value.toUpperCase())} placeholder="ALASKA10" maxLength={40} required /></label>
+              <label className="admin-field">ТИП СКИДКИ<select value={promoType} onChange={e => setPromoType(e.target.value as 'percent' | 'fixed')}><option value="percent">Процент (%)</option><option value="fixed">Сумма (₽)</option></select></label>
+              <label className="admin-field">РАЗМЕР СКИДКИ<input type="number" min="1" max={promoType === 'percent' ? 100 : undefined} step="1" value={promoValue} onChange={e => setPromoValue(e.target.value)} required /></label>
+              <label className="admin-field">МИНИМАЛЬНЫЙ ЗАКАЗ, ₽<input type="number" min="0" step="1" value={promoMinOrder} onChange={e => setPromoMinOrder(e.target.value)} /></label>
+              <label className="admin-field">ЛИМИТ ИСПОЛЬЗОВАНИЙ<input type="number" min="1" step="1" value={promoMaxUses} onChange={e => setPromoMaxUses(e.target.value)} placeholder="Без лимита" /></label>
+              <label className="admin-field">ДЕЙСТВУЕТ ДО<input type="datetime-local" value={promoExpires} onChange={e => setPromoExpires(e.target.value)} /></label>
+            </div>
+            <div className="admin-form-actions"><button className="admin-primary" type="submit" disabled={promoSaving}>{promoSaving ? 'СОЗДАНИЕ...' : 'СОЗДАТЬ ПРОМОКОД'}</button></div>
+          </form>
+          {promoCodes.length === 0 ? <p className="admin-muted">Промокодов пока нет. Создай первый выше.</p> : <div className="admin-product-list">
+            {promoCodes.map(promo => <article className="admin-product-row" key={promo.id}>
+              <div className="admin-product-data">
+                <span>{promo.active ? 'АКТИВЕН' : 'ОТКЛЮЧЁН'} · {promo.discount_type === 'percent' ? 'ПРОЦЕНТНАЯ СКИДКА' : 'СКИДКА В РУБЛЯХ'}</span>
+                <h3>{promo.code}</h3>
+                <strong>{promo.discount_type === 'percent' ? `${promo.discount_value}%` : money(Number(promo.discount_value))}</strong>
+                <span>Использовано: {promo.usage_count}{promo.max_uses ? ` / ${promo.max_uses}` : ' · без лимита'} · Минимум: {money(Number(promo.min_order || 0))}</span>
+              </div>
+              <div className="admin-row-actions">
+                <button className="admin-quiet" type="button" onClick={() => togglePromoCode(promo)}>{promo.active ? 'ОТКЛЮЧИТЬ' : 'ВКЛЮЧИТЬ'}</button>
+                <button className="admin-icon-action danger" type="button" aria-label="Удалить промокод" onClick={() => deletePromoCode(promo)}><Trash2 size={16} /></button>
+              </div>
+            </article>)}
+          </div>}
         </section>
         <section className="admin-list-section admin-orders-section">
           <div className="admin-list-heading">
