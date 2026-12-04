@@ -96,7 +96,7 @@ function Storefront() {
     if (!silent) setAccountLoading(true)
     if (!silent) setAccountMessage('')
     const { data, error } = await supabase.from('orders')
-      .select('id, order_number, items, total, status, created_at')
+      .select('id, order_number, items, total, status, delivery_status, tracking_number, tracking_url, created_at')
       .eq('user_id', accountUser.id).order('created_at', { ascending: false })
 
     if (error) {
@@ -104,14 +104,22 @@ function Storefront() {
     } else {
       const nextOrders = data ?? []
       const previousOrders = accountOrdersRef.current
-      const previousStatuses = new Map(previousOrders.map(order => [order.id, order.status]))
+      const previousStatuses = new Map(previousOrders.map(order => [order.id, JSON.stringify({
+        status: order.status,
+        delivery_status: order.delivery_status,
+        tracking_number: order.tracking_number,
+      })]))
       const changedOrder = nextOrders.find(order =>
-        previousStatuses.has(order.id) && previousStatuses.get(order.id) !== order.status
+        previousStatuses.has(order.id) && previousStatuses.get(order.id) !== JSON.stringify({
+          status: order.status,
+          delivery_status: order.delivery_status,
+          tracking_number: order.tracking_number,
+        })
       )
 
       if (changedOrder) {
         setAccountStatusNotice(
-          `Заказ ${changedOrder.order_number}: новый статус — «${changedOrder.status}»`
+          `Заказ ${changedOrder.order_number}: обновление — ${changedOrder.status}; доставка: ${changedOrder.delivery_status || 'Ожидает отправки'}${changedOrder.tracking_number ? '; трек-номер: ' + changedOrder.tracking_number : ''}`
         )
       }
 
@@ -584,6 +592,9 @@ function Storefront() {
                     <b>{order.status}</b>
                     <p>{(Array.isArray(order.items) ? order.items : []).map((item: any) => item.name + ' × ' + item.quantity).join(', ')}</p>
                     <strong>{money(Number(order.total))}</strong>
+                    <p><span>Доставка: </span>{order.delivery_method || 'уточняется'} · {order.delivery_status || 'Ожидает отправки'}</p>
+                    {order.tracking_number && <p>Трек-номер: <strong>{order.tracking_number}</strong></p>}
+                    {order.tracking_url && <a href={order.tracking_url} target="_blank" rel="noreferrer">ОТСЛЕДИТЬ ПОСЫЛКУ ↗</a>}
                   </article>
                 )) : <p>Заказов, привязанных к этому аккаунту, пока нет.</p>}
                 <button className="primary-button" onClick={async () => { await supabase.auth.signOut(); setAccountUser(null); setAccountOrders([]) }}>ВЫЙТИ</button>
