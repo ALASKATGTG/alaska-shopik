@@ -2370,3 +2370,48 @@ input[type="radio"] {
 .promo-admin-section .admin-product-data > span { display:block; margin-top:5px; }
 
 /* ALASKA STORE promo release */
+
+
+/* ADMIN SECTION NAVIGATION */
+.admin-section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 28px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: rgba(8,10,8,.96);
+  backdrop-filter: blur(14px);
+}
+.admin-section-nav a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  color: #c3c8bd;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  transition: .2s ease;
+}
+.admin-section-nav a:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.admin-section-nav a span {
+  color: var(--green);
+  font-size: 9px;
+}
+#admin-product-form, #admin-promos, #admin-orders {
+  scroll-margin-top: 85px;
+}
+@media (max-width: 520px) {
+  .admin-section-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 6px; }
+  .admin-section-nav a { padding: 0 5px; font-size: 8px; letter-spacing: .4px; }
+}
