@@ -58,13 +58,61 @@ function Storefront() {
     name: '', phone: '', city: '', address: '', comment: '',
   })
 
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [accountMode, setAccountMode] = useState<'login' | 'signup'>('login')
+  const [accountEmail, setAccountEmail] = useState('')
+  const [accountPassword, setAccountPassword] = useState('')
+  const [accountUser, setAccountUser] = useState<any>(null)
+  const [accountOrders, setAccountOrders] = useState<any[]>([])
+  const [accountMessage, setAccountMessage] = useState('')
+  const [accountLoading, setAccountLoading] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      const user = data.session?.user ?? null
+      if (user && user.id !== '6fdb13ff-41ae-4737-a109-357b7f38c993') setAccountUser(user)
+    })
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user ?? null
+      setAccountUser(user && user.id !== '6fdb13ff-41ae-4737-a109-357b7f38c993' ? user : null)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  const loadCustomerOrders = async () => {
+    if (!accountUser) return
+    setAccountLoading(true)
+    setAccountMessage('')
+    const { data, error } = await supabase.from('orders')
+      .select('id, order_number, items, total, status, created_at')
+      .eq('user_id', accountUser.id).order('created_at', { ascending: false })
+    if (error) setAccountMessage('Не удалось загрузить заказы: ' + error.message)
+    else setAccountOrders(data ?? [])
+    setAccountLoading(false)
+  }
+
+  useEffect(() => {
+    if (accountOpen && accountUser) void loadCustomerOrders()
+  }, [accountOpen, accountUser?.id])
+
+  const updateCart = (updater: (current: CartItem[]) => CartItem[]) => {
+    updateCart(current => {
+      const next = updater(current)
+      try { window.localStorage.setItem('alaska-store-cart', JSON.stringify(next)) }
+      catch (error) { console.warn('Could not persist ALASKA cart:', error) }
+      return next
+    })
+  }
+
   useEffect(() => {
     try {
-      window.localStorage.setItem('alaska-store-cart', JSON.stringify(cart))
-    } catch (error) {
-      console.warn('Could not persist ALASKA cart:', error)
-    }
-  }, [cart])
+      const saved = window.localStorage.getItem('alaska-store-cart')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (Array.isArray(parsed)) setCart(current => current.length ? current : parsed)
+      }
+    } catch (error) { console.warn('Could not restore ALASKA cart:', error) }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -154,7 +202,7 @@ function Storefront() {
   }
 
   const changeQuantity = (key: string, amount: number) => {
-    setCart(current => current
+    updateCart(current => current
       .map(item => item.key === key
         ? { ...item, quantity: item.quantity + amount }
         : item)
@@ -162,7 +210,7 @@ function Storefront() {
   }
 
   const removeFromCart = (key: string) => {
-    setCart(current => current.filter(item => item.key !== key))
+    updateCart(current => current.filter(item => item.key !== key))
   }
 
   return (
@@ -191,6 +239,7 @@ function Storefront() {
         </nav>
 
         <div className="header-actions">
+          <button className="account-trigger" onClick={() => setAccountOpen(true)}>{accountUser ? 'КАБИНЕТ' : 'ВОЙТИ'}</button>
           <label className="search-box">
             <Search size={17} />
             <input
@@ -404,6 +453,57 @@ function Storefront() {
         </div>
       </footer>
 
+
+      {accountOpen && (
+        <div className="product-modal-backdrop" onClick={() => setAccountOpen(false)}>
+          <section className="account-modal" onClick={event => event.stopPropagation()}>
+            <button className="modal-close" onClick={() => setAccountOpen(false)} aria-label="Закрыть"><X /></button>
+            <span className="eyebrow">ALASKA STORE / CUSTOMER ACCOUNT</span>
+            {accountUser ? (
+              <>
+                <h2>ЛИЧНЫЙ КАБИНЕТ.</h2>
+                <p>{accountUser.email}</p>
+                <div className="account-orders-heading"><strong>МОИ ЗАКАЗЫ</strong><button className="admin-quiet" onClick={loadCustomerOrders}>ОБНОВИТЬ</button></div>
+                {accountLoading ? <p>ЗАГРУЗКА ЗАКАЗОВ...</p> : accountOrders.length ? accountOrders.map(order => (
+                  <article className="account-order" key={order.id}>
+                    <div><strong>{order.order_number}</strong><span>{new Date(order.created_at).toLocaleDateString('ru-RU')}</span></div>
+                    <b>{order.status}</b>
+                    <p>{(Array.isArray(order.items) ? order.items : []).map((item: any) => item.name + ' × ' + item.quantity).join(', ')}</p>
+                    <strong>{money(Number(order.total))}</strong>
+                  </article>
+                )) : <p>Заказов, привязанных к этому аккаунту, пока нет.</p>}
+                <button className="primary-button" onClick={async () => { await supabase.auth.signOut(); setAccountUser(null); setAccountOrders([]) }}>ВЫЙТИ</button>
+              </>
+            ) : (
+              <>
+                <h2>{accountMode === 'login' ? 'ВХОД В КАБИНЕТ.' : 'СОЗДАТЬ АККАУНТ.'}</h2>
+                <p>Здесь можно отслеживать статусы своих заказов.</p>
+                <form className="account-form" onSubmit={async event => {
+                  event.preventDefault()
+                  setAccountLoading(true)
+                  setAccountMessage('')
+                  const result = accountMode === 'login'
+                    ? await supabase.auth.signInWithPassword({ email: accountEmail.trim(), password: accountPassword })
+                    : await supabase.auth.signUp({ email: accountEmail.trim(), password: accountPassword })
+                  if (result.error) setAccountMessage(result.error.message)
+                  else if (accountMode === 'signup' && !result.data.session) setAccountMessage('Подтвердите регистрацию по ссылке в письме, затем войдите.')
+                  else { setAccountUser(result.data.user); setAccountMessage('Аккаунт готов. Новые заказы будут привязаны к нему.') }
+                  setAccountLoading(false)
+                }}>
+                  <label>Email<input type="email" value={accountEmail} onChange={e => setAccountEmail(e.target.value)} required autoComplete="email" /></label>
+                  <label>Пароль<input type="password" value={accountPassword} onChange={e => setAccountPassword(e.target.value)} required minLength={6} autoComplete={accountMode === 'login' ? 'current-password' : 'new-password'} /></label>
+                  {accountMessage && <p>{accountMessage}</p>}
+                  <button className="primary-button" type="submit" disabled={accountLoading}>{accountLoading ? 'ПОДОЖДИТЕ...' : accountMode === 'login' ? 'ВОЙТИ' : 'ЗАРЕГИСТРИРОВАТЬСЯ'}</button>
+                </form>
+                <button className="account-switch" onClick={() => { setAccountMode(accountMode === 'login' ? 'signup' : 'login'); setAccountMessage('') }}>
+                  {accountMode === 'login' ? 'НЕТ АККАУНТА? РЕГИСТРАЦИЯ' : 'УЖЕ ЕСТЬ АККАУНТ? ВОЙТИ'}
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
       {selectedProduct && (
         <div
           className="product-modal-backdrop"
@@ -558,6 +658,7 @@ function Storefront() {
                 try {
                   const { error } = await supabase.from('orders').insert({
                     order_number: orderNumber,
+                    user_id: accountUser?.id ?? null,
                     customer_name: customer.name.trim(),
                     phone: customer.phone.trim(),
                     city: customer.city.trim(),
@@ -572,7 +673,7 @@ function Storefront() {
                     setOrderError(`Ошибка отправки: ${error.message}${error.code ? ` (код: ${error.code})` : ''}${error.details ? ` — ${error.details}` : ''}`)
                     return
                   }
-                  setCart([])
+                  updateCart(() => [])
                   setOrderPlaced(orderNumber)
                 } catch (error) {
                   console.error('ALASKA order request failed:', error)
