@@ -141,6 +141,7 @@ export default function App() {
 
     setCart(current => {
       const existing = current.find(item => item.key === key)
+
       if (existing) {
         return current.map(item => item.key === key
           ? { ...item, quantity: item.quantity + 1 }
@@ -180,8 +181,11 @@ export default function App() {
       </div>
 
       <header className="header">
-        <button className="icon-button mobile-only"
-          onClick={() => setMobileMenu(!mobileMenu)} aria-label="Меню">
+        <button
+          className="icon-button mobile-only"
+          onClick={() => setMobileMenu(!mobileMenu)}
+          aria-label="Меню"
+        >
           {mobileMenu ? <X /> : <Menu />}
         </button>
 
@@ -197,15 +201,21 @@ export default function App() {
         <div className="header-actions">
           <label className="search-box">
             <Search size={17} />
-            <input placeholder="Поиск" value={search}
+            <input
+              placeholder="Поиск"
+              value={search}
               onChange={event => {
                 setSearch(event.target.value)
                 scrollToCatalog()
-              }} />
+              }}
+            />
           </label>
 
-          <button className="icon-button" onClick={() => setCartOpen(true)}
-            aria-label="Корзина">
+          <button
+            className="icon-button"
+            onClick={() => setCartOpen(true)}
+            aria-label="Корзина"
+          >
             <ShoppingBag />
             <span className="counter">{cartCount}</span>
           </button>
@@ -224,29 +234,36 @@ export default function App() {
       <section className="hero" id="home">
         <div className="hero-image" />
         <div className="hero-overlay" />
+
         <div className="hero-content">
           <div className="hero-label">
             <span className="green-dot" />
             INDEPENDENT FASHION BRAND / 2026
           </div>
+
           <h1>OWN<br />YOUR<br /><span>STYLE.</span></h1>
           <p>Не следуй за трендами.<br />Создавай собственные правила.</p>
+
           <button className="primary-button" onClick={scrollToCatalog}>
             СМОТРЕТЬ КОЛЛЕКЦИЮ <ArrowRight size={18} />
           </button>
         </div>
+
         <div className="hero-bottom">
           <span>01 — 08 / NEW DROP</span>
           <span>DESIGNED FOR EVERYDAY MOVEMENT</span>
           <a href="#catalog">SCROLL TO EXPLORE <ArrowDown size={16} /></a>
         </div>
+
         <div className="hero-index">A / 001</div>
       </section>
 
       <section className="ticker">
-        <div>ALASKA® <span>✳</span> NO RULES <span>✳</span> OWN YOUR STYLE
+        <div>
+          ALASKA® <span>✳</span> NO RULES <span>✳</span> OWN YOUR STYLE
           <span>✳</span> ALASKA® <span>✳</span> NO RULES <span>✳</span>
-          OWN YOUR STYLE <span>✳</span></div>
+          OWN YOUR STYLE <span>✳</span>
+        </div>
       </section>
 
       <section className="collection-section" id="collection">
@@ -255,24 +272,42 @@ export default function App() {
             <span className="eyebrow">01 / THE LATEST DROP</span>
             <h2>NEW<br /><span>COLLECTION.</span></h2>
           </div>
-          <p>Новая глава ALASKA.<br />Одежда для тех, кто выбирает<br />собственный путь.</p>
+
+          <p>
+            Новая глава ALASKA.<br />
+            Одежда для тех, кто выбирает<br />
+            собственный путь.
+          </p>
         </div>
 
         <div className="collection-grid">
           <div className="collection-card collection-card-large">
-            <img src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1200&q=90" alt="Streetwear collection" />
+            <img
+              src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1200&q=90"
+              alt="Streetwear collection"
+            />
+
             <div className="collection-card-content">
               <span>01 / EVERYDAY ESSENTIALS</span>
               <h3>DAILY<br />UNIFORM.</h3>
-              <button onClick={scrollToCatalog}>EXPLORE <MoveUpRight size={17} /></button>
+              <button onClick={scrollToCatalog}>
+                EXPLORE <MoveUpRight size={17} />
+              </button>
             </div>
           </div>
+
           <div className="collection-card">
-            <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=900&q=90" alt="Urban fashion" />
+            <img
+              src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=900&q=90"
+              alt="Urban fashion"
+            />
+
             <div className="collection-card-content">
               <span>02 / STREET CULTURE</span>
               <h3>BE<br />YOURSELF.</h3>
-              <button onClick={scrollToCatalog}>EXPLORE <MoveUpRight size={17} /></button>
+              <button onClick={scrollToCatalog}>
+                EXPLORE <MoveUpRight size={17} />
+              </button>
             </div>
           </div>
         </div>
@@ -285,6 +320,7 @@ export default function App() {
             <h2>THE CATALOG<span>.</span></h2>
             <p>Выбирай то, что отражает тебя.</p>
           </div>
+
           <span className="product-count">
             {filteredProducts.length.toString().padStart(2, '0')} PRODUCTS
           </span>
@@ -293,11 +329,16 @@ export default function App() {
         <div className="catalog-toolbar">
           <div className="category-list">
             {categories.map(item => (
-              <button key={item}
+              <button
+                key={item}
                 className={category === item ? 'category active' : 'category'}
-                onClick={() => setCategory(item)}>{item}</button>
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </button>
             ))}
           </div>
+
           <span className="filter-label">
             <SlidersHorizontal size={15} /> FILTER / CATEGORY
           </span>
@@ -305,21 +346,52 @@ export default function App() {
 
         <div className="product-grid">
           {filteredProducts.map(product => (
-            <article className="product-card" key={product.id}>
+            <article
+              className="product-card"
+              key={product.id}
+              onClick={() => openProduct(product)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  openProduct(product)
+                }
+              }}
+              style={{ cursor: 'pointer' }}
+            >
               <div className="product-image">
                 <img src={product.image} alt={product.name} />
-                {product.tag && <span className="product-tag">{product.tag}</span>}
 
-                <button className={
-                  favorites.includes(product.id)
-                    ? 'favorite-button selected' : 'favorite-button'
-                } onClick={() => toggleFavorite(product.id)}
-                  aria-label="Добавить в избранное">
-                  <Heart size={19}
-                    fill={favorites.includes(product.id) ? 'currentColor' : 'none'} />
+                {product.tag && (
+                  <span className="product-tag">{product.tag}</span>
+                )}
+
+                <button
+                  className={
+                    favorites.includes(product.id)
+                      ? 'favorite-button selected'
+                      : 'favorite-button'
+                  }
+                  onClick={event => {
+                    event.stopPropagation()
+                    toggleFavorite(product.id)
+                  }}
+                  aria-label="Добавить в избранное"
+                >
+                  <Heart
+                    size={19}
+                    fill={favorites.includes(product.id) ? 'currentColor' : 'none'}
+                  />
                 </button>
 
-                <button className="quick-add" onClick={() => openProduct(product)}>
+                <button
+                  className="quick-add"
+                  onClick={event => {
+                    event.stopPropagation()
+                    openProduct(product)
+                  }}
+                >
                   ВЫБРАТЬ ТОВАР <Plus size={16} />
                 </button>
               </div>
@@ -329,6 +401,7 @@ export default function App() {
                   <span className="product-category">{product.category}</span>
                   <h3>{product.name}</h3>
                 </div>
+
                 <div className="product-price">
                   <strong>{money(product.price)}</strong>
                   {product.oldPrice && <del>{money(product.oldPrice)}</del>}
@@ -342,26 +415,42 @@ export default function App() {
           <div className="empty-state">
             <h3>NOT FOUND.</h3>
             <p>По вашему запросу ничего не найдено.</p>
-            <button className="primary-button" onClick={() => {
-              setSearch('')
-              setCategory('Все')
-            }}>СБРОСИТЬ ФИЛЬТРЫ</button>
+
+            <button
+              className="primary-button"
+              onClick={() => {
+                setSearch('')
+                setCategory('Все')
+              }}
+            >
+              СБРОСИТЬ ФИЛЬТРЫ
+            </button>
           </div>
         )}
       </section>
 
       <section className="manifesto" id="about">
         <div className="manifesto-image">
-          <img src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1200&q=90" alt="ALASKA streetwear" />
+          <img
+            src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1200&q=90"
+            alt="ALASKA streetwear"
+          />
           <span>ALASKA® / EST. 2026</span>
         </div>
+
         <div className="manifesto-content">
           <span className="eyebrow">03 / OUR PHILOSOPHY</span>
           <h2>NOT MADE<br />TO <span>FIT IN.</span></h2>
-          <p>ALASKA — больше, чем одежда. Это свобода быть собой, не подстраиваться под ожидания и выбирать свой собственный стиль.</p>
+
+          <p>
+            ALASKA — больше, чем одежда. Это свобода быть собой,
+            не подстраиваться под ожидания и выбирать свой собственный стиль.
+          </p>
+
           <a href="#catalog" className="text-link">
             DISCOVER ALASKA <ArrowRight size={17} />
           </a>
+
           <div className="manifesto-number">001 / 026</div>
         </div>
       </section>
@@ -370,8 +459,13 @@ export default function App() {
         <span className="eyebrow">04 / STAY CONNECTED</span>
         <h2>JOIN THE<br /><span>ALASKA WORLD.</span></h2>
         <p>Будь первым, кто узнает о новых коллекциях.</p>
-        <a className="primary-button" href="https://t.me/alaskacom"
-          target="_blank" rel="noreferrer">
+
+        <a
+          className="primary-button"
+          href="https://t.me/alaskacom"
+          target="_blank"
+          rel="noreferrer"
+        >
           FOLLOW US <Send size={17} />
         </a>
       </section>
@@ -382,6 +476,7 @@ export default function App() {
             <a href="#home" className="footer-logo">ALASKA<span>®</span></a>
             <p>INDEPENDENT STREETWEAR BRAND.</p>
           </div>
+
           <div className="footer-links">
             <div>
               <span>EXPLORE</span>
@@ -389,13 +484,17 @@ export default function App() {
               <a href="#collection">Коллекция</a>
               <a href="#about">О бренде</a>
             </div>
+
             <div>
               <span>CONTACT</span>
-              <a href="https://t.me/alaskacom" target="_blank" rel="noreferrer">Telegram</a>
+              <a href="https://t.me/alaskacom" target="_blank" rel="noreferrer">
+                Telegram
+              </a>
               <a href="mailto:alaska.store@example.com">Email</a>
             </div>
           </div>
         </div>
+
         <div className="footer-bottom">
           <span>© 2026 ALASKA STORE. ALL RIGHTS RESERVED.</span>
           <span>MADE FOR INDIVIDUALS.</span>
@@ -404,61 +503,123 @@ export default function App() {
       </footer>
 
       {selectedProduct && (
-        <div className="product-modal-backdrop" onClick={() => setSelectedProduct(null)}>
-          <section className="product-modal" onClick={event => event.stopPropagation()}>
-            <button className="modal-close" onClick={() => setSelectedProduct(null)}
-              aria-label="Закрыть"><X /></button>
+        <div
+          className="product-modal-backdrop"
+          onClick={() => setSelectedProduct(null)}
+        >
+          <section
+            className="product-modal"
+            onClick={event => event.stopPropagation()}
+          >
+            <button
+              className="modal-close"
+              onClick={() => setSelectedProduct(null)}
+              aria-label="Закрыть"
+            >
+              <X />
+            </button>
+
             <div className="modal-image">
               <img src={selectedProduct.image} alt={selectedProduct.name} />
             </div>
+
             <div className="modal-details">
-              <span className="eyebrow">{selectedProduct.category} / ALASKA®</span>
+              <span className="eyebrow">
+                {selectedProduct.category} / ALASKA®
+              </span>
+
               <h2>{selectedProduct.name}</h2>
-              <strong className="modal-price">{money(selectedProduct.price)}</strong>
-              <p className="modal-description">{selectedProduct.description}</p>
+
+              <strong className="modal-price">
+                {money(selectedProduct.price)}
+              </strong>
+
+              <p className="modal-description">
+                {selectedProduct.description}
+              </p>
 
               <div className="option-block">
                 <span>РАЗМЕР</span>
+
                 <div className="option-list">
                   {selectedProduct.sizes.map(size => (
-                    <button key={size}
-                      className={selectedSize === size ? 'option-button active' : 'option-button'}
-                      onClick={() => setSelectedSize(size)}>{size}</button>
+                    <button
+                      key={size}
+                      className={
+                        selectedSize === size
+                          ? 'option-button active'
+                          : 'option-button'
+                      }
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </button>
                   ))}
                 </div>
               </div>
 
               <div className="option-block">
                 <span>ЦВЕТ</span>
+
                 <div className="option-list">
                   {selectedProduct.colors.map(color => (
-                    <button key={color}
-                      className={selectedColor === color ? 'option-button active' : 'option-button'}
-                      onClick={() => setSelectedColor(color)}>{color}</button>
+                    <button
+                      key={color}
+                      className={
+                        selectedColor === color
+                          ? 'option-button active'
+                          : 'option-button'
+                      }
+                      onClick={() => setSelectedColor(color)}
+                    >
+                      {color}
+                    </button>
                   ))}
                 </div>
               </div>
 
               <button className="primary-button modal-add" onClick={addToCart}>
-                {addedMessage ? <>ДОБАВЛЕНО <Check size={17} /></> : <>ДОБАВИТЬ В КОРЗИНУ <ShoppingBag size={17} /></>}
+                {addedMessage ? (
+                  <>ДОБАВЛЕНО <Check size={17} /></>
+                ) : (
+                  <>ДОБАВИТЬ В КОРЗИНУ <ShoppingBag size={17} /></>
+                )}
               </button>
-              {addedMessage && <p className="added-note">Товар добавлен в корзину.</p>}
-              <p className="modal-footnote">Доставка рассчитывается при оформлении заказа.</p>
+
+              {addedMessage && (
+                <p className="added-note">Товар добавлен в корзину.</p>
+              )}
+
+              <p className="modal-footnote">
+                Доставка рассчитывается при оформлении заказа.
+              </p>
             </div>
           </section>
         </div>
       )}
 
       {cartOpen && (
-        <div className="cart-backdrop" onClick={() => setCartOpen(false)}>
-          <aside className="cart-panel" onClick={event => event.stopPropagation()}>
+        <div
+          className="cart-backdrop"
+          onClick={() => setCartOpen(false)}
+        >
+          <aside
+            className="cart-panel"
+            onClick={event => event.stopPropagation()}
+          >
             <div className="cart-header">
               <div>
                 <span className="eyebrow">ALASKA® / YOUR SELECTION</span>
                 <h2>YOUR BAG<span>.</span></h2>
               </div>
-              <button className="icon-button" onClick={() => setCartOpen(false)}
-                aria-label="Закрыть корзину"><X /></button>
+
+              <button
+                className="icon-button"
+                onClick={() => setCartOpen(false)}
+                aria-label="Закрыть корзину"
+              >
+                <X />
+              </button>
             </div>
 
             {cartProducts.length === 0 ? (
@@ -466,10 +627,16 @@ export default function App() {
                 <ShoppingBag size={40} />
                 <h3>YOUR BAG IS EMPTY.</h3>
                 <p>Добавь товары из каталога.</p>
-                <button className="primary-button" onClick={() => {
-                  setCartOpen(false)
-                  scrollToCatalog()
-                }}>GO SHOPPING <ArrowRight size={16} /></button>
+
+                <button
+                  className="primary-button"
+                  onClick={() => {
+                    setCartOpen(false)
+                    scrollToCatalog()
+                  }}
+                >
+                  GO SHOPPING <ArrowRight size={16} />
+                </button>
               </div>
             ) : (
               <>
@@ -477,29 +644,64 @@ export default function App() {
                   {cartProducts.map(item => (
                     <div className="cart-item" key={item.key}>
                       <img src={item.product.image} alt={item.product.name} />
+
                       <div className="cart-item-info">
                         <span>{item.product.category}</span>
                         <h3>{item.product.name}</h3>
-                        <p>Размер: {item.size} · Цвет: {item.color}</p>
-                        <strong>{money(item.product.price * item.quantity)}</strong>
+
+                        <p>
+                          Размер: {item.size} · Цвет: {item.color}
+                        </p>
+
+                        <strong>
+                          {money(item.product.price * item.quantity)}
+                        </strong>
+
                         <div className="quantity-control">
-                          <button onClick={() => changeQuantity(item.key, -1)}
-                            aria-label="Уменьшить"><Minus size={13} /></button>
+                          <button
+                            onClick={() => changeQuantity(item.key, -1)}
+                            aria-label="Уменьшить"
+                          >
+                            <Minus size={13} />
+                          </button>
+
                           <span>{item.quantity}</span>
-                          <button onClick={() => changeQuantity(item.key, 1)}
-                            aria-label="Увеличить"><Plus size={13} /></button>
+
+                          <button
+                            onClick={() => changeQuantity(item.key, 1)}
+                            aria-label="Увеличить"
+                          >
+                            <Plus size={13} />
+                          </button>
                         </div>
                       </div>
-                      <button className="remove-item" onClick={() => removeFromCart(item.key)}
-                        aria-label="Удалить товар"><X size={17} /></button>
+
+                      <button
+                        className="remove-item"
+                        onClick={() => removeFromCart(item.key)}
+                        aria-label="Удалить товар"
+                      >
+                        <X size={17} />
+                      </button>
                     </div>
                   ))}
                 </div>
+
                 <div className="cart-total">
-                  <div><span>TOTAL</span><strong>{money(total)}</strong></div>
-                  <button className="primary-button" onClick={() =>
-                    alert('Корзина готова. Подключение оформления заказов — следующий этап.')
-                  }>CHECKOUT <ArrowRight size={17} /></button>
+                  <div>
+                    <span>TOTAL</span>
+                    <strong>{money(total)}</strong>
+                  </div>
+
+                  <button
+                    className="primary-button"
+                    onClick={() =>
+                      alert('Корзина готова. Подключение оформления заказов — следующий этап.')
+                    }
+                  >
+                    CHECKOUT <ArrowRight size={17} />
+                  </button>
+
                   <p>Доставка рассчитывается при оформлении заказа.</p>
                 </div>
               </>
