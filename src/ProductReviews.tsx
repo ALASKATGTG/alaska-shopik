@@ -31,14 +31,6 @@ export default function ProductReviews({ productId, accountUser }: { productId: 
     [eligibleOrders, usedOrderIds],
   )
 
-  const loadReviews = async () => {
-    const { data } = await supabase.from('product_reviews')
-      .select('id, rating, comment, images, created_at, user_id')
-      .eq('product_id', productId).eq('status', 'approved')
-      .order('created_at', { ascending: false })
-    setReviews((data ?? []) as ProductReview[])
-  }
-
   useEffect(() => {
     let alive = true
     const load = async () => {
@@ -78,7 +70,7 @@ export default function ProductReviews({ productId, accountUser }: { productId: 
     return () => { alive = false }
   }, [productId, accountUser?.id])
 
-  const submitReview = async (event: React.FormEvent) => {
+  const submitReview = async (event: any) => {
     event.preventDefault()
     if (!accountUser?.id) { setMessage('Войди в аккаунт, чтобы оставить отзыв.'); return }
     if (!orderId) { setMessage('Выбери полученный заказ.'); return }
