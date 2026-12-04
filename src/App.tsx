@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AdminPanel from './AdminPanel'
+import LegalPages from './LegalPages'
 import ProductReviews from './ProductReviews'
 import { supabase } from './lib/supabase'
 import {
@@ -557,6 +558,9 @@ function Storefront() {
               <span>EXPLORE</span>
               <a href="#catalog">Каталог</a>
               <a href="#faq">FAQ</a>
+              <a href="#/privacy">Политика конфиденциальности</a>
+              <a href="#/terms">Правила пользования</a>
+              <a href="#/consent">Согласие на обработку данных</a>
             </div>
 
             <div>
@@ -618,6 +622,7 @@ function Storefront() {
                 }}>
                   <label>Email<input type="email" value={accountEmail} onChange={e => setAccountEmail(e.target.value)} required autoComplete="email" /></label>
                   <label>Пароль<input type="password" value={accountPassword} onChange={e => setAccountPassword(e.target.value)} required minLength={6} autoComplete={accountMode === 'login' ? 'current-password' : 'new-password'} /></label>
+                  {accountMode === 'signup' && <label className="legal-consent"><input type="checkbox" required /> <span>Я принимаю <a href="#/terms" target="_blank" rel="noreferrer">Правила пользования</a>, даю <a href="#/consent" target="_blank" rel="noreferrer">согласие на обработку персональных данных</a> и ознакомлен(а) с <a href="#/privacy" target="_blank" rel="noreferrer">Политикой конфиденциальности</a>.</span></label>}
                   {accountMessage && <p>{accountMessage}</p>}
                   <button className="primary-button" type="submit" disabled={accountLoading}>{accountLoading ? 'ПОДОЖДИТЕ...' : accountMode === 'login' ? 'ВОЙТИ' : 'ЗАРЕГИСТРИРОВАТЬСЯ'}</button>
                 </form>
@@ -833,6 +838,7 @@ function Storefront() {
                 <label>СЛУЖБА ДОСТАВКИ<select value={customer.deliveryMethod} onChange={e => setCustomer({...customer, deliveryMethod:e.target.value})} required><option value="СДЭК">СДЭК</option><option value="Почта России">Почта России</option></select></label>
                 <p className="checkout-note">После оформления менеджер уточнит ближайший пункт выдачи или адрес и сообщит стоимость доставки.</p>
                 <label>Комментарий к заказу<textarea value={customer.comment} onChange={e => setCustomer({...customer, comment:e.target.value})} rows={3} maxLength={1000} placeholder="Пожелания по заказу (необязательно)" /></label>
+                <label className="legal-consent"><input type="checkbox" required /> <span>Я даю согласие на обработку персональных данных для оформления и исполнения заказа и ознакомлен(а) с <a href="#/privacy" target="_blank" rel="noreferrer">Политикой конфиденциальности</a> и <a href="#/terms" target="_blank" rel="noreferrer">Правилами пользования</a>. <a href="#/consent" target="_blank" rel="noreferrer">Текст согласия</a>.</span></label>
                 {orderError && <p className="checkout-error">{orderError}</p>}
                 <button className="primary-button checkout-submit" type="submit" disabled={orderSubmitting}>
                   {orderSubmitting ? 'ОТПРАВКА...' : 'ПОДТВЕРДИТЬ ЗАКАЗ'} <ArrowRight size={17} />
@@ -946,5 +952,10 @@ function Storefront() {
 }
 
 export default function App() {
-  return window.location.hash === '#/admin' ? <AdminPanel /> : <Storefront />
+  const route = window.location.hash
+  if (route === '#/admin') return <AdminPanel />
+  if (route === '#/privacy') return <LegalPages page="privacy" />
+  if (route === '#/terms') return <LegalPages page="terms" />
+  if (route === '#/consent') return <LegalPages page="consent" />
+  return <Storefront />
 }
