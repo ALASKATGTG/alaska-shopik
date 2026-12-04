@@ -65,7 +65,7 @@ function Storefront() {
   const [promoMessage, setPromoMessage] = useState('')
   const [promoLoading, setPromoLoading] = useState(false)
   const [customer, setCustomer] = useState({
-    name: '', phone: '', city: '', address: '', comment: '',
+    name: '', phone: '', city: '', address: '', deliveryMethod: 'СДЭК', comment: '',
   })
 
   const [accountOpen, setAccountOpen] = useState(false)
@@ -777,6 +777,7 @@ function Storefront() {
                     phone: customer.phone.trim(),
                     city: customer.city.trim(),
                     address: customer.address.trim(),
+                    delivery_method: customer.deliveryMethod,
                     comment: customer.comment.trim() || null,
                     items: orderItems,
                     total,
@@ -815,6 +816,8 @@ function Storefront() {
                 <label>Телефон<input value={customer.phone} onChange={e => setCustomer({...customer, phone:e.target.value})} autoComplete="tel" required maxLength={30} placeholder="+7 900 000-00-00" /></label>
                 <label>Город<input value={customer.city} onChange={e => setCustomer({...customer, city:e.target.value})} autoComplete="address-level2" required maxLength={100} placeholder="Город доставки" /></label>
                 <label>Адрес или пункт выдачи<input value={customer.address} onChange={e => setCustomer({...customer, address:e.target.value})} autoComplete="street-address" required maxLength={250} placeholder="Адрес / пункт выдачи" /></label>
+                <label>СЛУЖБА ДОСТАВКИ<select value={customer.deliveryMethod} onChange={e => setCustomer({...customer, deliveryMethod:e.target.value})} required><option value="СДЭК">СДЭК</option><option value="Почта России">Почта России</option></select></label>
+                <p className="checkout-note">После оформления менеджер уточнит ближайший пункт выдачи или адрес и сообщит стоимость доставки.</p>
                 <label>Комментарий к заказу<textarea value={customer.comment} onChange={e => setCustomer({...customer, comment:e.target.value})} rows={3} maxLength={1000} placeholder="Пожелания по заказу (необязательно)" /></label>
                 {orderError && <p className="checkout-error">{orderError}</p>}
                 <button className="primary-button checkout-submit" type="submit" disabled={orderSubmitting}>
