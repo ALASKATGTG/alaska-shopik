@@ -540,24 +540,32 @@ function Storefront() {
                   line_total: item.product.price * item.quantity,
                   image: item.product.image,
                 }))
-                const { error } = await supabase.from('orders').insert({
-                  order_number: orderNumber,
-                  customer_name: customer.name.trim(),
-                  phone: customer.phone.trim(),
-                  city: customer.city.trim(),
-                  address: customer.address.trim(),
-                  comment: customer.comment.trim() || null,
-                  items: orderItems,
-                  total,
-                  status: 'Новый',
-                })
-                setOrderSubmitting(false)
-                if (error) {
-                  setOrderError('Не удалось отправить заказ. Попробуйте ещё раз или напишите в поддержку.')
-                  return
+                try {
+                  const { error } = await supabase.from('orders').insert({
+                    order_number: orderNumber,
+                    customer_name: customer.name.trim(),
+                    phone: customer.phone.trim(),
+                    city: customer.city.trim(),
+                    address: customer.address.trim(),
+                    comment: customer.comment.trim() || null,
+                    items: orderItems,
+                    total,
+                    status: 'Новый',
+                  })
+                  if (error) {
+                    console.error('ALASKA order insert failed:', error)
+                    setOrderError(`Ошибка отправки: ${error.message}${error.code ? ` (код: ${error.code})` : ''}${error.details ? ` — ${error.details}` : ''}`)
+                    return
+                  }
+                  setCart([])
+                  setOrderPlaced(orderNumber)
+                } catch (error) {
+                  console.error('ALASKA order request failed:', error)
+                  const message = error instanceof Error ? error.message : String(error)
+                  setOrderError(`Ошибка соединения: ${message}`)
+                } finally {
+                  setOrderSubmitting(false)
                 }
-                setCart([])
-                setOrderPlaced(orderNumber)
               }}>
                 <button type="button" className="checkout-back" onClick={() => setCheckoutOpen(false)}>← НАЗАД В КОРЗИНУ</button>
                 <span className="eyebrow">02 / DELIVERY DETAILS</span>
