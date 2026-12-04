@@ -47,6 +47,8 @@ export default function AdminPanel() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [photo, setPhoto] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
+  const [orders, setOrders] = useState<any[]>([])
+  const [ordersLoading, setOrdersLoading] = useState(false)
 
   const isAdmin = userId === ADMIN_UID
 
@@ -76,7 +78,10 @@ export default function AdminPanel() {
   }, [])
 
   useEffect(() => {
-    if (isAdmin) void loadProducts()
+    if (isAdmin) {
+      void loadProducts()
+      void loadOrders()
+    }
   }, [isAdmin])
 
   const loadProducts = async () => {
@@ -89,6 +94,23 @@ export default function AdminPanel() {
     if (error) setMessage('Ошибка загрузки: ' + error.message)
     else setProducts((data ?? []) as ProductRow[])
     setLoading(false)
+  }
+
+  const loadOrders = async () => {
+    setOrdersLoading(true)
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (!error) setOrders(data ?? [])
+    else setMessage('Ошибка загрузки заказов: ' + error.message)
+    setOrdersLoading(false)
+  }
+
+  const updateOrderStatus = async (id: string, status: string) => {
+    const { error } = await supabase.from('orders').update({ status }).eq('id', id)
+    if (error) setMessage('Не удалось обновить заказ: ' + error.message)
+    else setOrders(current => current.map(order => order.id === id ? { ...order, status } : order))
   }
 
   const signIn = async (event: FormEvent) => {
@@ -305,6 +327,39 @@ export default function AdminPanel() {
                     <button className="admin-icon-action" aria-label="Редактировать" onClick={() => editProduct(product)}><Pencil size={16} /></button>
                     <button className="admin-icon-action danger" aria-label="Удалить" onClick={() => deleteProduct(product)}><Trash2 size={16} /></button>
                   </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="admin-list-section admin-orders-section">
+          <div className="admin-list-heading">
+            <div><span className="admin-kicker">CUSTOMER REQUESTS</span><h2>ЗАКАЗЫ ({orders.length})</h2></div>
+            <button className="admin-quiet" onClick={loadOrders} disabled={ordersLoading}>{ordersLoading ? 'ЗАГРУЗКА...' : 'ОБНОВИТЬ'}</button>
+          </div>
+          {ordersLoading ? <p className="admin-muted">ЗАГРУЗКА ЗАКАЗОВ...</p> : orders.length === 0 ? <p className="admin-muted">Пока нет оформленных заказов.</p> : (
+            <div className="admin-order-list">
+              {orders.map(order => (
+                <article className="admin-order-card" key={order.id}>
+                  <div className="admin-order-top">
+                    <div><span className="admin-kicker">{order.order_number}</span><h3>{order.customer_name}</h3><p>{new Date(order.created_at).toLocaleString('ru-RU')}</p></div>
+                    <strong>{money(Number(order.total))}</strong>
+                  </div>
+                  <div className="admin-order-contact">
+                    <span>Телефон: <a href={`tel:${order.phone}`}>{order.phone}</a></span>
+                    <span>Доставка: {order.city}, {order.address}</span>
+                    {order.comment && <span>Комментарий: {order.comment}</span>}
+                  </div>
+                  <div className="admin-order-items">
+                    {(Array.isArray(order.items) ? order.items : []).map((item: any, index: number) => (
+                      <div key={index}>{item.name} · {item.size} · {item.color} × {item.quantity} — {money(Number(item.line_total))}</div>
+                    ))}
+                  </div>
+                  <label className="admin-order-status">СТАТУС
+                    <select value={order.status} onChange={event => updateOrderStatus(order.id, event.target.value)}>
+                      {['Новый', 'Подтверждён', 'В обработке', 'Отправлен', 'Завершён', 'Отменён'].map(status => <option key={status}>{status}</option>)}
+                    </select>
+                  </label>
                 </article>
               ))}
             </div>
