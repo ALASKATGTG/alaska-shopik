@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AdminPanel from './AdminPanel'
+import ProductReviews from './ProductReviews'
 import { supabase } from './lib/supabase'
 import {
   ArrowRight, Search, ShoppingBag, Heart, Menu, X,
@@ -664,6 +665,8 @@ function Storefront() {
               <p className="modal-description">
                 {selectedProduct.description}
               </p>
+
+              <ProductReviews productId={selectedProduct.id} accountUser={accountUser} />
 
               <div className="option-block">
                 <span>РАЗМЕР</span>
