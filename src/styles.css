@@ -1202,3 +1202,83 @@ a:focus-visible {
     font-size: 55px;
   }
 }
+
+/* ALASKA STORE — GLOBAL DARK INPUT FIX */
+
+:root {
+  color-scheme: dark;
+}
+
+/* All form elements */
+input,
+textarea,
+select {
+  color: #f5f6f2 !important;
+  background-color: #111410 !important;
+  border: 1px solid rgba(255,255,255,.14) !important;
+  border-radius: 0 !important;
+  outline: none;
+  box-shadow: none;
+  accent-color: #d9ff43;
+}
+
+/* Placeholders */
+input::placeholder,
+textarea::placeholder {
+  color: #858b80 !important;
+  opacity: 1;
+}
+
+/* Focus */
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #d9ff43 !important;
+  box-shadow: 0 0 0 2px rgba(217,255,67,.08) !important;
+}
+
+/* Dropdown options */
+select option {
+  color: #f5f6f2;
+  background: #111410;
+}
+
+/* Autofill */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f5f6f2 !important;
+  -webkit-box-shadow: 0 0 0 1000px #111410 inset !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Search */
+input[type="search"] {
+  color: #f5f6f2 !important;
+  background: #111410 !important;
+}
+
+/* Buttons */
+button {
+  font-family: inherit;
+}
+
+/* Checkboxes and radio buttons */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #d9ff43;
+}
+
+/* Remove white backgrounds from common UI elements */
+.search-input,
+.catalog-tools input,
+.newsletter input {
+  background: #111410 !important;
+  color: #f5f6f2 !important;
+}
+
+/* Text selection */
+::selection {
+  background: #d9ff43;
+  color: #080a08;
+}
