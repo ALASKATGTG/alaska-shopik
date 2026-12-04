@@ -223,11 +223,14 @@ function Storefront() {
     setPromoLoading(true)
     setPromoMessage('')
     const { data, error } = await supabase.from('promo_codes')
-      .select('code, discount_type, discount_value, min_order, max_uses, usage_count, expires_at, active')
+      .select('code, discount_type, discount_value, min_order, max_uses, usage_count, starts_at, expires_at, active')
       .eq('code', code).eq('active', true).maybeSingle()
     setPromoLoading(false)
     if (error || !data) { setPromoApplied(null); setPromoMessage('Промокод не найден или отключён.'); return }
-    if (data.expires_at && new Date(data.expires_at).getTime() < Date.now()) {
+    if (data.starts_at && new Date(data.starts_at).getTime() > Date.now()) {
+      setPromoApplied(null); setPromoMessage('Промокод ещё не начал действовать.'); return
+    }
+    if (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) {
       setPromoApplied(null); setPromoMessage('Срок действия промокода истёк.'); return
     }
     if (data.max_uses != null && Number(data.usage_count) >= Number(data.max_uses)) {
