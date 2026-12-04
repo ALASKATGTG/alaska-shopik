@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ImagePlus, LogOut, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import { ReviewModeration } from './ProductReviews'
 
 const ADMIN_UID = '6fdb13ff-41ae-4737-a109-357b7f38c993'
 const categories = ['Футболки', 'Худи', 'Брюки', 'Верхняя одежда', 'Аксессуары']
@@ -356,6 +357,7 @@ export default function AdminPanel() {
           <a href="#admin-product-form">ТОВАРЫ</a>
           <a href="#admin-promos">ПРОМОКОДЫ <span>{promoCodes.length}</span></a>
           <a href="#admin-orders">ЗАКАЗЫ <span>{orders.length}</span></a>
+          <a href="#admin-reviews">ОТЗЫВЫ</a>
         </nav>
 
         <form id="admin-product-form" className="admin-form" onSubmit={saveProduct}>
@@ -494,6 +496,7 @@ export default function AdminPanel() {
             </div>
           )}
         </section>
+        <ReviewModeration products={products} onMessage={setMessage} />
         <a className="admin-back-bottom" href={window.location.pathname + window.location.search}><ArrowLeft size={15} /> ВЕРНУТЬСЯ В МАГАЗИН</a>
       </section>
     </main>
