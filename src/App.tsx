@@ -35,7 +35,13 @@ function Storefront() {
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
   const [products, setProducts] = useState<Product[]>([])
-  const [favorites, setFavorites] = useState<string[]>([])
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const saved = window.localStorage.getItem('alaska-store-favorites')
+      return saved ? JSON.parse(saved) as string[] : []
+    } catch { return [] }
+  })
+  const [showFavorites, setShowFavorites] = useState(false)
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = window.localStorage.getItem('alaska-store-cart')
@@ -174,11 +180,17 @@ function Storefront() {
     return () => { active = false }
   }, [])
 
+  useEffect(() => {
+    try { window.localStorage.setItem('alaska-store-favorites', JSON.stringify(favorites)) }
+    catch (error) { console.warn('Could not persist ALASKA favorites:', error) }
+  }, [favorites])
+
   const filteredProducts = useMemo(() => products.filter(product => {
     const matchesCategory = category === 'Все' || product.category === category
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase())
-    return matchesCategory && matchesSearch
-  }), [category, search])
+    const matchesFavorites = !showFavorites || favorites.includes(product.id)
+    return matchesCategory && matchesSearch && matchesFavorites
+  }), [category, search, showFavorites, favorites])
 
   const cartProducts = cart.flatMap(item => {
     const product = products.find(product => product.id === item.productId)
@@ -349,6 +361,12 @@ function Storefront() {
 
         <div className="catalog-toolbar">
           <div className="category-list">
+            <button
+              className={showFavorites ? 'category active' : 'category'}
+              onClick={() => setShowFavorites(value => !value)}
+            >
+              <Heart size={13} /> ИЗБРАННОЕ ({favorites.length})
+            </button>
             {categories.map(item => (
               <button
                 key={item}
