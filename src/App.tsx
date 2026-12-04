@@ -787,9 +787,7 @@ function Storefront() {
                     return
                   }
                   if (promoApplied) {
-                    await supabase.from('promo_codes')
-                      .update({ usage_count: Number(promoApplied.usage_count || 0) + 1 })
-                      .eq('code', promoApplied.code)
+                    await supabase.rpc('increment_promo_usage', { p_code: promoApplied.code })
                   }
                   updateCart(() => [])
                   clearPromo()
