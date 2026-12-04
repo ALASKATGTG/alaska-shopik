@@ -444,7 +444,8 @@ export default function AdminPanel() {
                   </div>
                   <div className="admin-order-contact">
                     <span>Телефон: <a href={`tel:${order.phone}`}>{order.phone}</a></span>
-                    <span>Доставка: {order.city}, {order.address}</span>
+                    <span>Служба доставки: {order.delivery_method || 'не выбрана'}</span>
+                    <span>Адрес / пункт выдачи: {order.city}, {order.address}</span>
                     {order.comment && <span>Комментарий: {order.comment}</span>}
                   </div>
                   <div className="admin-order-items">
