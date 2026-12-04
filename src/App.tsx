@@ -96,7 +96,7 @@ function Storefront() {
   }, [accountOpen, accountUser?.id])
 
   const updateCart = (updater: (current: CartItem[]) => CartItem[]) => {
-    updateCart(current => {
+    setCart(current => {
       const next = updater(current)
       try { window.localStorage.setItem('alaska-store-cart', JSON.stringify(next)) }
       catch (error) { console.warn('Could not persist ALASKA cart:', error) }
