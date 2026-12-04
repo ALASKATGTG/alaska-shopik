@@ -335,7 +335,13 @@ export default function AdminPanel() {
           <div className="admin-total"><strong>{products.length.toString().padStart(2, '0')}</strong><span>ТОВАРОВ</span></div>
         </div>
 
-        <form className="admin-form" onSubmit={saveProduct}>
+        <nav className="admin-section-nav" aria-label="Разделы панели">
+          <a href="#admin-product-form">ТОВАРЫ</a>
+          <a href="#admin-promos">ПРОМОКОДЫ <span>{promoCodes.length}</span></a>
+          <a href="#admin-orders">ЗАКАЗЫ <span>{orders.length}</span></a>
+        </nav>
+
+        <form id="admin-product-form" className="admin-form" onSubmit={saveProduct}>
           <div className="admin-form-title">
             <div><span className="admin-kicker">{editingId ? 'EDIT PRODUCT' : 'NEW PRODUCT'}</span><h2>{editingId ? 'РЕДАКТИРОВАНИЕ' : 'ДОБАВИТЬ ТОВАР'}</h2></div>
             {editingId && <button type="button" className="admin-quiet" onClick={resetForm}><X size={15} /> ОТМЕНА</button>}
@@ -392,7 +398,7 @@ export default function AdminPanel() {
             </div>
           )}
         </section>
-        <section className="admin-list-section promo-admin-section">
+        <section id="admin-promos" className="admin-list-section promo-admin-section">
           <div className="admin-list-heading">
             <div><span className="admin-kicker">DISCOUNT MANAGEMENT</span><h2>ПРОМОКОДЫ ({promoCodes.length})</h2></div>
             <button className="admin-quiet" type="button" onClick={loadPromoCodes}>ОБНОВИТЬ</button>
@@ -423,7 +429,7 @@ export default function AdminPanel() {
             </article>)}
           </div>}
         </section>
-        <section className="admin-list-section admin-orders-section">
+        <section id="admin-orders" className="admin-list-section admin-orders-section">
           <div className="admin-list-heading">
             <div><span className="admin-kicker">CUSTOMER REQUESTS</span><h2>ЗАКАЗЫ ({orders.length})</h2></div>
             <button className="admin-quiet" onClick={loadOrders} disabled={ordersLoading}>{ordersLoading ? 'ЗАГРУЗКА...' : 'ОБНОВИТЬ'}</button>
