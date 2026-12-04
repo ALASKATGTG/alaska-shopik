@@ -577,7 +577,7 @@ function Storefront() {
               <>
                 <h2>ЛИЧНЫЙ КАБИНЕТ.</h2>
                 <p>{accountUser.email}</p>
-                <div className="account-orders-heading"><strong>МОИ ЗАКАЗЫ</strong><button className="admin-quiet" onClick={loadCustomerOrders}>ОБНОВИТЬ</button></div>
+                <div className="account-orders-heading"><strong>МОИ ЗАКАЗЫ</strong><button className="admin-quiet" onClick={() => void loadCustomerOrders()}>ОБНОВИТЬ</button></div>
                 {accountLoading ? <p>ЗАГРУЗКА ЗАКАЗОВ...</p> : accountOrders.length ? accountOrders.map(order => (
                   <article className="account-order" key={order.id}>
                     <div><strong>{order.order_number}</strong><span>{new Date(order.created_at).toLocaleDateString('ru-RU')}</span></div>
