@@ -1,12 +1,14 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import AdminPanel from './AdminPanel'
+import { supabase } from './lib/supabase'
 import {
   ArrowDown, ArrowRight, Search, ShoppingBag, Heart, Menu, X,
   Plus, Minus, SlidersHorizontal, Send, MoveUpRight, Check,
 } from 'lucide-react'
 
 type Product = {
-  id: number
+  id: string
   name: string
   category: string
   price: number
@@ -20,64 +22,64 @@ type Product = {
 
 type CartItem = {
   key: string
-  productId: number
+  productId: string
   size: string
   color: string
   quantity: number
 }
 
-const products: Product[] = [
+const initialProducts: Product[] = [
   {
-    id: 1, name: 'ALASKA OVERSIZE HOODIE', category: 'Худи',
+    id: 'local-1', name: 'ALASKA OVERSIZE HOODIE', category: 'Худи',
     price: 6990, oldPrice: 8990, tag: 'BESTSELLER',
     image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85',
     description: 'Объёмное худи в стиле ALASKA. Универсальная модель для повседневных образов.',
     sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Серый'],
   },
   {
-    id: 2, name: 'CORE HEAVY T-SHIRT', category: 'Футболки',
+    id: 'local-2', name: 'CORE HEAVY T-SHIRT', category: 'Футболки',
     price: 3290, tag: 'NEW',
     image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85',
     description: 'Базовая футболка свободного кроя. Минимализм и комфорт на каждый день.',
     sizes: ['S', 'M', 'L', 'XL'], colors: ['Белый', 'Чёрный'],
   },
   {
-    id: 3, name: 'URBAN CARGO PANTS', category: 'Брюки',
+    id: 'local-3', name: 'URBAN CARGO PANTS', category: 'Брюки',
     price: 5990,
     image: 'https://images.unsplash.com/photo-1517438476312-10d79c077509?w=900&q=85',
     description: 'Брюки карго с утилитарным характером и свободной посадкой.',
     sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Хаки'],
   },
   {
-    id: 4, name: 'ALASKA ZIP JACKET', category: 'Верхняя одежда',
+    id: 'local-4', name: 'ALASKA ZIP JACKET', category: 'Верхняя одежда',
     price: 8990, tag: 'LIMITED',
     image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=900&q=85',
     description: 'Куртка на молнии для городских образов и прохладной погоды.',
     sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Серый'],
   },
   {
-    id: 5, name: 'ESSENTIAL SWEATPANTS', category: 'Брюки',
+    id: 'local-5', name: 'ESSENTIAL SWEATPANTS', category: 'Брюки',
     price: 4990,
     image: 'https://images.unsplash.com/photo-1506629905607-d9a9d5c9b4a5?w=900&q=85',
     description: 'Комфортные спортивные брюки лаконичного дизайна.',
     sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Серый'],
   },
   {
-    id: 6, name: 'ALASKA STREET CAP', category: 'Аксессуары',
+    id: 'local-6', name: 'ALASKA STREET CAP', category: 'Аксессуары',
     price: 2490,
     image: 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=900&q=85',
     description: 'Универсальная кепка, завершающая повседневный streetwear-образ.',
     sizes: ['ONE SIZE'], colors: ['Чёрный', 'Белый'],
   },
   {
-    id: 7, name: 'GRAPHIC OVERSIZE TEE', category: 'Футболки',
+    id: 'local-7', name: 'GRAPHIC OVERSIZE TEE', category: 'Футболки',
     price: 3790,
     image: 'https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=900&q=85',
     description: 'Футболка свободного кроя с акцентом на индивидуальный стиль.',
     sizes: ['S', 'M', 'L', 'XL'], colors: ['Белый', 'Чёрный'],
   },
   {
-    id: 8, name: 'TECHNICAL PUFFER', category: 'Верхняя одежда',
+    id: 'local-8', name: 'TECHNICAL PUFFER', category: 'Верхняя одежда',
     price: 12990, tag: 'NEW',
     image: 'https://images.unsplash.com/photo-1544923246-77307dd654cb?w=900&q=85',
     description: 'Объёмная верхняя одежда в современном городском стиле.',
@@ -88,10 +90,11 @@ const products: Product[] = [
 const categories = ['Все', 'Футболки', 'Худи', 'Брюки', 'Верхняя одежда', 'Аксессуары']
 const money = (price: number) => new Intl.NumberFormat('ru-RU').format(price) + ' ₽'
 
-export default function App() {
+function Storefront() {
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
-  const [favorites, setFavorites] = useState<number[]>([])
+  const [products, setProducts] = useState<Product[]>(initialProducts)
+  const [favorites, setFavorites] = useState<string[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
   const [cartOpen, setCartOpen] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
@@ -100,16 +103,43 @@ export default function App() {
   const [selectedColor, setSelectedColor] = useState('Чёрный')
   const [addedMessage, setAddedMessage] = useState(false)
 
+  useEffect(() => {
+    let active = true
+    const loadProducts = async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('active', true)
+        .order('created_at', { ascending: false })
+      if (!active || error || !data || data.length === 0) return
+      const mapped: Product[] = data.map((row: any) => ({
+        id: String(row.id),
+        name: row.name,
+        category: row.category,
+        price: Number(row.price),
+        oldPrice: row.old_price == null ? undefined : Number(row.old_price),
+        image: row.image || '',
+        tag: row.tag || undefined,
+        description: row.description || '',
+        sizes: Array.isArray(row.sizes) && row.sizes.length ? row.sizes : ['ONE SIZE'],
+        colors: Array.isArray(row.colors) && row.colors.length ? row.colors : ['Универсальный'],
+      }))
+      setProducts(mapped)
+    }
+    void loadProducts()
+    return () => { active = false }
+  }, [])
+
   const filteredProducts = useMemo(() => products.filter(product => {
     const matchesCategory = category === 'Все' || product.category === category
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase())
     return matchesCategory && matchesSearch
   }), [category, search])
 
-  const cartProducts = cart.map(item => ({
-    ...item,
-    product: products.find(product => product.id === item.productId)!,
-  }))
+  const cartProducts = cart.flatMap(item => {
+    const product = products.find(product => product.id === item.productId)
+    return product ? [{ ...item, product }] : []
+  })
 
   const total = cartProducts.reduce(
     (sum, item) => sum + item.product.price * item.quantity, 0,
@@ -121,7 +151,7 @@ export default function App() {
     setMobileMenu(false)
   }
 
-  const toggleFavorite = (id: number) => {
+  const toggleFavorite = (id: string) => {
     setFavorites(current => current.includes(id)
       ? current.filter(item => item !== id)
       : [...current, id])
@@ -499,6 +529,7 @@ export default function App() {
           <span>© 2026 ALASKA STORE. ALL RIGHTS RESERVED.</span>
           <span>MADE FOR INDIVIDUALS.</span>
           <a href="#home">BACK TO TOP ↑</a>
+          <a href="#/admin">ADMIN ↗</a>
         </div>
       </footer>
 
@@ -711,4 +742,8 @@ export default function App() {
       )}
     </main>
   )
+}
+
+export default function App() {
+  return window.location.hash === '#/admin' ? <AdminPanel /> : <Storefront />
 }
