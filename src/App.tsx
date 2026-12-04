@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import AdminPanel from './AdminPanel'
 import { supabase } from './lib/supabase'
 import {
-  ArrowDown, ArrowRight, Search, ShoppingBag, Heart, Menu, X,
-  Plus, Minus, SlidersHorizontal, Send, MoveUpRight, Check,
+  ArrowRight, Search, ShoppingBag, Heart, Menu, X,
+  Plus, Minus, SlidersHorizontal, Check,
 } from 'lucide-react'
 
 type Product = {
@@ -164,9 +164,8 @@ function Storefront() {
 
         <nav className="desktop-nav">
           <a href="#catalog">КАТАЛОГ</a>
-          <a href="#about">О МАГАЗИНЕ</a>
-          <a href="#collection">ПОДБОРКИ</a>
-          <a href="#footer">КОНТАКТЫ</a>
+          <a href="#faq">FAQ</a>
+          <a href="https://t.me/alaskacom" target="_blank" rel="noreferrer">ПОДДЕРЖКА</a>
         </nav>
 
         <div className="header-actions">
@@ -196,92 +195,18 @@ function Storefront() {
       {mobileMenu && (
         <div className="mobile-menu">
           <a href="#catalog" onClick={() => setMobileMenu(false)}>КАТАЛОГ</a>
-          <a href="#about" onClick={() => setMobileMenu(false)}>О МАГАЗИНЕ</a>
-          <a href="#collection" onClick={() => setMobileMenu(false)}>ПОДБОРКИ</a>
-          <a href="#footer" onClick={() => setMobileMenu(false)}>КОНТАКТЫ</a>
+          <a href="#faq" onClick={() => setMobileMenu(false)}>FAQ</a>
+          <a href="https://t.me/alaskacom" target="_blank" rel="noreferrer">ПОДДЕРЖКА @alaskacom</a>
         </div>
       )}
 
-      <section className="hero" id="home">
-        <div className="hero-image" />
-        <div className="hero-overlay" />
-
-        <div className="hero-content">
-          <div className="hero-label">
-            <span className="green-dot" />
-            ONLINE STORE / 2026
-          </div>
-
-          <h1>FIND<br />YOUR<br /><span>STYLE.</span></h1>
-          <p>Одежда и аксессуары разных брендов.<br />Находи вещи под свой стиль.</p>
-
-          <button className="primary-button" onClick={scrollToCatalog}>
-            СМОТРЕТЬ КАТАЛОГ <ArrowRight size={18} />
-          </button>
-        </div>
-
-        <div className="hero-bottom">
-          <span>ALASKA STORE / CATALOG</span>
-          <span>ПОДБОРКА АКТУАЛЬНЫХ ВЕЩЕЙ</span>
-          <a href="#catalog">SCROLL TO EXPLORE <ArrowDown size={16} /></a>
-        </div>
-
-        <div className="hero-index">A / 001</div>
-      </section>
-
-      <section className="ticker">
-        <div>
-          ALASKA STORE <span>✳</span> YOUR STYLE <span>✳</span> YOUR CHOICE
-          <span>✳</span> ALASKA® <span>✳</span> NO RULES <span>✳</span>
-          YOUR STYLE <span>✳</span>
-        </div>
-      </section>
-
-      <section className="collection-section" id="collection">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">01 / THE LATEST DROP</span>
-            <h2>NEW<br /><span>COLLECTION.</span></h2>
-          </div>
-
-          <p>
-            Новая глава ALASKA.<br />
-            Одежда для тех, кто выбирает<br />
-            собственный путь.
-          </p>
-        </div>
-
-        <div className="collection-grid">
-          <div className="collection-card collection-card-large">
-            <img
-              src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1200&q=90"
-              alt="Streetwear collection"
-            />
-
-            <div className="collection-card-content">
-              <span>01 / ПОВСЕДНЕВНЫЙ СТИЛЬ</span>
-              <h3>DAILY<br />UNIFORM.</h3>
-              <button onClick={scrollToCatalog}>
-                EXPLORE <MoveUpRight size={17} />
-              </button>
-            </div>
-          </div>
-
-          <div className="collection-card">
-            <img
-              src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=900&q=90"
-              alt="Urban fashion"
-            />
-
-            <div className="collection-card-content">
-              <span>02 / ГОРОДСКОЙ СТИЛЬ</span>
-              <h3>BE<br />YOURSELF.</h3>
-              <button onClick={scrollToCatalog}>
-                EXPLORE <MoveUpRight size={17} />
-              </button>
-            </div>
-          </div>
-        </div>
+      <section className="minimal-intro" id="home">
+        <span className="eyebrow"><span className="green-dot" /> ALASKA STORE / ONLINE</span>
+        <h1>ОДЕЖДА<br /><span>РАЗНЫХ БРЕНДОВ.</span></h1>
+        <p>Подбираем актуальные вещи разных брендов.<br />Выбирай своё в каталоге.</p>
+        <button className="primary-button" onClick={scrollToCatalog}>
+          ПЕРЕЙТИ В КАТАЛОГ <ArrowRight size={18} />
+        </button>
       </section>
 
       <section className="catalog-section" id="catalog">
@@ -400,44 +325,30 @@ function Storefront() {
         )}
       </section>
 
-      <section className="manifesto" id="about">
-        <div className="manifesto-image">
-          <img
-            src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1200&q=90"
-            alt="ALASKA streetwear"
-          />
-          <span>ALASKA® / EST. 2026</span>
+      <section className="faq-section" id="faq">
+        <div className="faq-heading">
+          <span className="eyebrow">02 / ПОМОЩЬ ПОКУПАТЕЛЮ</span>
+          <h2>ЧАСТЫЕ <span>ВОПРОСЫ.</span></h2>
+          <p>Коротко о заказах и работе магазина.</p>
         </div>
-
-        <div className="manifesto-content">
-          <span className="eyebrow">03 / О МАГАЗИНЕ</span>
-          <h2>YOUR STYLE.<br /><span>YOUR CHOICE.</span></h2>
-
-          <p>
-            ALASKA — магазин одежды и аксессуаров разных брендов. Мы собираем в одном месте интересные модели, чтобы тебе было проще находить вещи под свой стиль и бюджет.
-          </p>
-
-          <a href="#catalog" className="text-link">
-            О МАГАЗИНЕ <ArrowRight size={17} />
-          </a>
-
-          <div className="manifesto-number">001 / 026</div>
+        <div className="faq-list">
+          <details>
+            <summary>Как оформить заказ?</summary>
+            <p>Выберите товар в каталоге и напишите нам в Telegram. Поддержка поможет уточнить наличие и оформить заказ.</p>
+          </details>
+          <details>
+            <summary>Как узнать, есть ли нужный размер?</summary>
+            <p>Напишите нам название товара и нужный размер — проверим актуальное наличие.</p>
+          </details>
+          <details>
+            <summary>Как осуществляется доставка?</summary>
+            <p>Условия и стоимость доставки согласовываются при оформлении заказа.</p>
+          </details>
+          <details>
+            <summary>Как связаться с поддержкой?</summary>
+            <p>Напишите нам в Telegram: @alaskacom. Ответим на вопросы по товарам и заказам.</p>
+          </details>
         </div>
-      </section>
-
-      <section className="newsletter">
-        <span className="eyebrow">04 / STAY CONNECTED</span>
-        <h2>JOIN THE<br /><span>ALASKA WORLD.</span></h2>
-        <p>Следи за обновлениями каталога и новыми поступлениями.</p>
-
-        <a
-          className="primary-button"
-          href="https://t.me/alaskacom"
-          target="_blank"
-          rel="noreferrer"
-        >
-          FOLLOW US <Send size={17} />
-        </a>
       </section>
 
       <footer className="footer" id="footer">
@@ -451,16 +362,14 @@ function Storefront() {
             <div>
               <span>EXPLORE</span>
               <a href="#catalog">Каталог</a>
-              <a href="#collection">Подборки</a>
-              <a href="#about">О магазине</a>
+              <a href="#faq">FAQ</a>
             </div>
 
             <div>
               <span>CONTACT</span>
               <a href="https://t.me/alaskacom" target="_blank" rel="noreferrer">
-                Telegram
+                @alaskacom
               </a>
-              <a href="mailto:alaska.store@example.com">Email</a>
             </div>
           </div>
         </div>
