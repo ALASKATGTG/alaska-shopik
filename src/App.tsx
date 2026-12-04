@@ -180,7 +180,7 @@ function Storefront() {
 
     const key = `${selectedProduct.id}-${selectedSize}-${selectedColor}`
 
-    setCart(current => {
+    updateCart(current => {
       const existing = current.find(item => item.key === key)
 
       if (existing) {
@@ -239,7 +239,7 @@ function Storefront() {
         </nav>
 
         <div className="header-actions">
-          <button className="account-trigger" onClick={() => setAccountOpen(true)}>{accountUser ? 'КАБИНЕТ' : 'ВОЙТИ'}</button>
+          <button className="account-trigger" onClick={() => setAccountOpen(true)}>{accountUser ? 'КАБИНЕТ' : 'АККАУНТ'}</button>
           <label className="search-box">
             <Search size={17} />
             <input
@@ -268,6 +268,7 @@ function Storefront() {
           <a href="#catalog" onClick={() => setMobileMenu(false)}>КАТАЛОГ</a>
           <a href="#faq" onClick={() => setMobileMenu(false)}>FAQ</a>
           <a href="https://t.me/alaskacom" target="_blank" rel="noreferrer">ПОДДЕРЖКА @alaskacom</a>
+          <button className="mobile-account-link" onClick={() => { setAccountOpen(true); setMobileMenu(false) }}>{accountUser ? 'МОЙ КАБИНЕТ' : 'ВОЙТИ В АККАУНТ'}</button>
         </div>
       )}
 
