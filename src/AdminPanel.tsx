@@ -1,0 +1,317 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeft, ImagePlus, LogOut, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
+import { supabase } from './lib/supabase'
+
+const ADMIN_UID = '6fdb13ff-41ae-4737-a109-357b7f38c993'
+const categories = ['Футболки', 'Худи', 'Брюки', 'Верхняя одежда', 'Аксессуары']
+const money = (price: number) => new Intl.NumberFormat('ru-RU').format(price) + ' ₽'
+
+type ProductRow = {
+  id: string
+  name: string
+  category: string
+  price: number
+  old_price: number | null
+  image: string
+  tag: string | null
+  description: string
+  sizes: string[] | null
+  colors: string[] | null
+  active: boolean
+}
+
+const emptyForm = {
+  name: '',
+  category: 'Худи',
+  price: '',
+  old_price: '',
+  tag: '',
+  description: '',
+  sizes: 'S, M, L, XL',
+  colors: 'Чёрный, Серый',
+  active: true,
+  image: '',
+}
+
+export default function AdminPanel() {
+  const [checking, setChecking] = useState(true)
+  const [userId, setUserId] = useState<string | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loginError, setLoginError] = useState('')
+  const [products, setProducts] = useState<ProductRow[]>([])
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [form, setForm] = useState(emptyForm)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [preview, setPreview] = useState('')
+
+  const isAdmin = userId === ADMIN_UID
+
+  useEffect(() => {
+    let alive = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return
+      const id = data.session?.user.id ?? null
+      setUserId(id === ADMIN_UID ? id : null)
+      if (id && id !== ADMIN_UID) void supabase.auth.signOut()
+      setChecking(false)
+    })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const id = session?.user.id ?? null
+      if (id && id !== ADMIN_UID) {
+        void supabase.auth.signOut()
+        setUserId(null)
+        setLoginError('У этого аккаунта нет доступа к панели.')
+        return
+      }
+      setUserId(id)
+    })
+    return () => {
+      alive = false
+      listener.subscription.unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isAdmin) void loadProducts()
+  }, [isAdmin])
+
+  const loadProducts = async () => {
+    setLoading(true)
+    setMessage('')
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (error) setMessage('Ошибка загрузки: ' + error.message)
+    else setProducts((data ?? []) as ProductRow[])
+    setLoading(false)
+  }
+
+  const signIn = async (event: FormEvent) => {
+    event.preventDefault()
+    setLoginError('')
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      setLoginError('Не удалось войти. Проверь email и пароль.')
+      return
+    }
+    if (data.user?.id !== ADMIN_UID) {
+      await supabase.auth.signOut()
+      setLoginError('Доступ запрещён: этот аккаунт не является администратором.')
+      return
+    }
+    setUserId(data.user.id)
+    setPassword('')
+  }
+
+  const resetForm = () => {
+    setForm(emptyForm)
+    setEditingId(null)
+    setPhoto(null)
+    setPreview('')
+  }
+
+  const editProduct = (product: ProductRow) => {
+    setEditingId(product.id)
+    setForm({
+      name: product.name ?? '',
+      category: product.category ?? 'Худи',
+      price: String(product.price ?? ''),
+      old_price: product.old_price == null ? '' : String(product.old_price),
+      tag: product.tag ?? '',
+      description: product.description ?? '',
+      sizes: (product.sizes ?? []).join(', '),
+      colors: (product.colors ?? []).join(', '),
+      active: product.active,
+      image: product.image ?? '',
+    })
+    setPhoto(null)
+    setPreview(product.image ?? '')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const saveProduct = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!form.name.trim() || !form.price || Number(form.price) <= 0) {
+      setMessage('Укажи название и корректную цену товара.')
+      return
+    }
+    setSaving(true)
+    setMessage('')
+    let imageUrl = form.image
+
+    if (photo) {
+      const extension = photo.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const path = `${crypto.randomUUID()}.${extension}`
+      const { error: uploadError } = await supabase.storage
+        .from('product-images')
+        .upload(path, photo, { upsert: false, contentType: photo.type })
+      if (uploadError) {
+        setMessage('Не удалось загрузить фото: ' + uploadError.message)
+        setSaving(false)
+        return
+      }
+      imageUrl = supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl
+    }
+
+    const payload = {
+      name: form.name.trim(),
+      category: form.category,
+      price: Number(form.price),
+      old_price: form.old_price ? Number(form.old_price) : null,
+      image: imageUrl,
+      tag: form.tag.trim() || null,
+      description: form.description.trim(),
+      sizes: form.sizes.split(',').map(value => value.trim()).filter(Boolean),
+      colors: form.colors.split(',').map(value => value.trim()).filter(Boolean),
+      active: form.active,
+    }
+
+    const result = editingId
+      ? await supabase.from('products').update(payload).eq('id', editingId)
+      : await supabase.from('products').insert(payload)
+
+    if (result.error) setMessage('Ошибка сохранения: ' + result.error.message)
+    else {
+      setMessage(editingId ? 'Изменения сохранены.' : 'Товар добавлен.')
+      resetForm()
+      await loadProducts()
+    }
+    setSaving(false)
+  }
+
+  const deleteProduct = async (product: ProductRow) => {
+    if (!window.confirm(`Удалить товар «${product.name}»?`)) return
+    const { error } = await supabase.from('products').delete().eq('id', product.id)
+    if (error) setMessage('Ошибка удаления: ' + error.message)
+    else {
+      setProducts(current => current.filter(item => item.id !== product.id))
+      setMessage('Товар удалён.')
+      if (editingId === product.id) resetForm()
+    }
+  }
+
+  const toggleActive = async (product: ProductRow) => {
+    const { error } = await supabase.from('products')
+      .update({ active: !product.active }).eq('id', product.id)
+    if (error) setMessage('Не удалось изменить наличие: ' + error.message)
+    else setProducts(current => current.map(item =>
+      item.id === product.id ? { ...item, active: !item.active } : item
+    ))
+  }
+
+  const logout = async () => {
+    await supabase.auth.signOut()
+    setUserId(null)
+  }
+
+  if (checking) {
+    return <div className="admin-screen"><p className="admin-muted">ПРОВЕРКА ДОСТУПА...</p></div>
+  }
+
+  if (!isAdmin) {
+    return (
+      <main className="admin-screen">
+        <a className="admin-back" href={window.location.pathname + window.location.search}>
+          <ArrowLeft size={16} /> НА ГЛАВНУЮ
+        </a>
+        <form className="admin-login" onSubmit={signIn}>
+          <span className="admin-kicker">ALASKA STORE / PRIVATE ACCESS</span>
+          <h1>ADMIN<span>.</span></h1>
+          <p>Войди в аккаунт администратора магазина.</p>
+          <label>Email<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+          <label>Пароль<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
+          {loginError && <p className="admin-error">{loginError}</p>}
+          <button className="admin-primary" type="submit">ВОЙТИ В ПАНЕЛЬ</button>
+          <span className="admin-security">Доступ защищён Supabase Auth и RLS.</span>
+        </form>
+      </main>
+    )
+  }
+
+  return (
+    <main className="admin-screen">
+      <header className="admin-topbar">
+        <a className="admin-brand" href={window.location.pathname + window.location.search}>ALASKA<span>®</span></a>
+        <div>
+          <span className="admin-status">ADMIN ACCESS</span>
+          <button className="admin-logout" onClick={logout}><LogOut size={15} /> ВЫЙТИ</button>
+        </div>
+      </header>
+
+      <section className="admin-content">
+        <div className="admin-heading">
+          <div>
+            <span className="admin-kicker">CONTROL CENTER / 001</span>
+            <h1>PRODUCTS<span>.</span></h1>
+            <p>Управление каталогом ALASKA STORE</p>
+          </div>
+          <div className="admin-total"><strong>{products.length.toString().padStart(2, '0')}</strong><span>ТОВАРОВ</span></div>
+        </div>
+
+        <form className="admin-form" onSubmit={saveProduct}>
+          <div className="admin-form-title">
+            <div><span className="admin-kicker">{editingId ? 'EDIT PRODUCT' : 'NEW PRODUCT'}</span><h2>{editingId ? 'РЕДАКТИРОВАНИЕ' : 'ДОБАВИТЬ ТОВАР'}</h2></div>
+            {editingId && <button type="button" className="admin-quiet" onClick={resetForm}><X size={15} /> ОТМЕНА</button>}
+          </div>
+
+          <div className="admin-form-grid">
+            <label className="admin-field admin-wide">Название товара<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="ALASKA OVERSIZE HOODIE" required /></label>
+            <label className="admin-field">Категория<select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{categories.map(item => <option key={item}>{item}</option>)}</select></label>
+            <label className="admin-field">Цена, ₽<input type="number" min="1" step="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} required /></label>
+            <label className="admin-field">Старая цена, ₽<input type="number" min="0" step="1" value={form.old_price} onChange={e => setForm({ ...form, old_price: e.target.value })} /></label>
+            <label className="admin-field">Метка<input value={form.tag} onChange={e => setForm({ ...form, tag: e.target.value })} placeholder="NEW / BESTSELLER" /></label>
+            <label className="admin-field admin-wide">Описание<textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Описание товара..." /></label>
+            <label className="admin-field">Размеры<input value={form.sizes} onChange={e => setForm({ ...form, sizes: e.target.value })} placeholder="S, M, L, XL" /></label>
+            <label className="admin-field">Цвета<input value={form.colors} onChange={e => setForm({ ...form, colors: e.target.value })} placeholder="Чёрный, Серый" /></label>
+            <div className="admin-field admin-wide">
+              <span className="admin-label">ФОТО ТОВАРА</span>
+              <label className="admin-upload">
+                <ImagePlus size={20} />
+                <span>{photo ? photo.name : 'Выбрать изображение (JPG, PNG, WebP)'}</span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => {
+                  const file = e.target.files?.[0] ?? null
+                  setPhoto(file)
+                  if (file) setPreview(URL.createObjectURL(file))
+                }} />
+              </label>
+              {preview && <img className="admin-preview" src={preview} alt="Предпросмотр товара" />}
+            </div>
+            <label className="admin-checkbox"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> Показывать товар в каталоге</label>
+          </div>
+
+          <div className="admin-form-actions">
+            <button className="admin-primary" type="submit" disabled={saving}><Save size={16} /> {saving ? 'СОХРАНЕНИЕ...' : editingId ? 'СОХРАНИТЬ ИЗМЕНЕНИЯ' : 'ДОБАВИТЬ ТОВАР'}</button>
+            {!editingId && <button className="admin-quiet" type="button" onClick={resetForm}>ОЧИСТИТЬ</button>}
+          </div>
+        </form>
+
+        {message && <p className={message.startsWith('Ошибка') || message.startsWith('Не удалось') ? 'admin-error admin-message' : 'admin-success admin-message'}>{message}</p>}
+
+        <section className="admin-list-section">
+          <div className="admin-list-heading"><div><span className="admin-kicker">STORE INVENTORY</span><h2>ВСЕ ТОВАРЫ</h2></div><button className="admin-quiet" onClick={loadProducts}>ОБНОВИТЬ</button></div>
+          {loading ? <p className="admin-muted">ЗАГРУЗКА ТОВАРОВ...</p> : products.length === 0 ? <p className="admin-muted">В базе пока нет товаров. Добавь первый товар через форму выше.</p> : (
+            <div className="admin-product-list">
+              {products.map(product => (
+                <article className="admin-product-row" key={product.id}>
+                  <div className="admin-product-photo">{product.image ? <img src={product.image} alt="" /> : <ImagePlus size={20} />}</div>
+                  <div className="admin-product-data"><span>{product.category} · {product.active ? 'В КАТАЛОГЕ' : 'СКРЫТ'}</span><h3>{product.name}</h3><strong>{money(Number(product.price))}</strong></div>
+                  <div className="admin-row-actions">
+                    <button className="admin-quiet" onClick={() => toggleActive(product)}>{product.active ? 'СКРЫТЬ' : 'ПОКАЗАТЬ'}</button>
+                    <button className="admin-icon-action" aria-label="Редактировать" onClick={() => editProduct(product)}><Pencil size={16} /></button>
+                    <button className="admin-icon-action danger" aria-label="Удалить" onClick={() => deleteProduct(product)}><Trash2 size={16} /></button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+        <a className="admin-back-bottom" href={window.location.pathname + window.location.search}><ArrowLeft size={15} /> ВЕРНУТЬСЯ В МАГАЗИН</a>
+      </section>
+    </main>
+  )
+}
