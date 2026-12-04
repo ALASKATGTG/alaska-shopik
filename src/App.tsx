@@ -60,6 +60,10 @@ function Storefront() {
   const [orderPlaced, setOrderPlaced] = useState('')
   const [orderSubmitting, setOrderSubmitting] = useState(false)
   const [orderError, setOrderError] = useState('')
+  const [promoInput, setPromoInput] = useState('')
+  const [promoApplied, setPromoApplied] = useState<any>(null)
+  const [promoMessage, setPromoMessage] = useState('')
+  const [promoLoading, setPromoLoading] = useState(false)
   const [customer, setCustomer] = useState({
     name: '', phone: '', city: '', address: '', comment: '',
   })
@@ -197,14 +201,49 @@ function Storefront() {
     return product ? [{ ...item, product }] : []
   })
 
-  const total = cartProducts.reduce(
+  const subtotal = cartProducts.reduce(
     (sum, item) => sum + item.product.price * item.quantity, 0,
   )
+  const discount = promoApplied
+    ? promoApplied.discount_type === 'percent'
+      ? Math.min(subtotal, Math.round(subtotal * Number(promoApplied.discount_value) / 100))
+      : Math.min(subtotal, Number(promoApplied.discount_value))
+    : 0
+  const total = Math.max(0, subtotal - discount)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
   const scrollToCatalog = () => {
     document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
     setMobileMenu(false)
+  }
+
+  const applyPromo = async () => {
+    const code = promoInput.trim().toUpperCase()
+    if (!code) { setPromoMessage('Введи промокод.'); return }
+    setPromoLoading(true)
+    setPromoMessage('')
+    const { data, error } = await supabase.from('promo_codes')
+      .select('code, discount_type, discount_value, min_order, max_uses, usage_count, expires_at, active')
+      .eq('code', code).eq('active', true).maybeSingle()
+    setPromoLoading(false)
+    if (error || !data) { setPromoApplied(null); setPromoMessage('Промокод не найден или отключён.'); return }
+    if (data.expires_at && new Date(data.expires_at).getTime() < Date.now()) {
+      setPromoApplied(null); setPromoMessage('Срок действия промокода истёк.'); return
+    }
+    if (data.max_uses != null && Number(data.usage_count) >= Number(data.max_uses)) {
+      setPromoApplied(null); setPromoMessage('Лимит использований промокода исчерпан.'); return
+    }
+    if (subtotal < Number(data.min_order || 0)) {
+      setPromoApplied(null); setPromoMessage(`Минимальная сумма заказа для кода — ${money(Number(data.min_order))}.`); return
+    }
+    setPromoApplied(data)
+    setPromoMessage('Промокод применён.')
+  }
+
+  const clearPromo = () => {
+    setPromoApplied(null)
+    setPromoInput('')
+    setPromoMessage('')
   }
 
   const toggleFavorite = (id: string) => {
@@ -738,6 +777,8 @@ function Storefront() {
                     comment: customer.comment.trim() || null,
                     items: orderItems,
                     total,
+                    promo_code: promoApplied?.code ?? null,
+                    discount_amount: discount,
                     status: 'Новый',
                   })
                   if (error) {
@@ -745,7 +786,13 @@ function Storefront() {
                     setOrderError(`Ошибка отправки: ${error.message}${error.code ? ` (код: ${error.code})` : ''}${error.details ? ` — ${error.details}` : ''}`)
                     return
                   }
+                  if (promoApplied) {
+                    await supabase.from('promo_codes')
+                      .update({ usage_count: Number(promoApplied.usage_count || 0) + 1 })
+                      .eq('code', promoApplied.code)
+                  }
                   updateCart(() => [])
+                  clearPromo()
                   setOrderPlaced(orderNumber)
                 } catch (error) {
                   console.error('ALASKA order request failed:', error)
@@ -759,9 +806,10 @@ function Storefront() {
                 <span className="eyebrow">02 / DELIVERY DETAILS</span>
                 <h3>ОФОРМЛЕНИЕ ЗАКАЗА</h3>
                 <div className="checkout-summary">
-                  <span>{cartCount} товара(ов)</span>
+                  <span>{cartCount} товара(ов){promoApplied ? ` · ${promoApplied.code}` : ''}</span>
                   <strong>{money(total)}</strong>
                 </div>
+                {discount > 0 && <p className="promo-checkout-note">Скидка по промокоду: −{money(discount)}</p>}
                 <label>Имя и фамилия<input value={customer.name} onChange={e => setCustomer({...customer, name:e.target.value})} autoComplete="name" required maxLength={100} placeholder="Как к вам обращаться?" /></label>
                 <label>Телефон<input value={customer.phone} onChange={e => setCustomer({...customer, phone:e.target.value})} autoComplete="tel" required maxLength={30} placeholder="+7 900 000-00-00" /></label>
                 <label>Город<input value={customer.city} onChange={e => setCustomer({...customer, city:e.target.value})} autoComplete="address-level2" required maxLength={100} placeholder="Город доставки" /></label>
@@ -839,6 +887,20 @@ function Storefront() {
                 </div>
 
                 <div className="cart-total">
+                  <div className="promo-entry">
+                    <label htmlFor="cart-promo">ПРОМОКОД</label>
+                    <div>
+                      <input id="cart-promo" value={promoInput} onChange={event => setPromoInput(event.target.value.toUpperCase())} placeholder="ВВЕДИ КОД" maxLength={40} disabled={!!promoApplied} />
+                      {promoApplied
+                        ? <button type="button" onClick={clearPromo}>УБРАТЬ</button>
+                        : <button type="button" onClick={applyPromo} disabled={promoLoading}>{promoLoading ? '...' : 'ПРИМЕНИТЬ'}</button>}
+                    </div>
+                    {promoMessage && <small className={promoApplied ? 'promo-success' : 'promo-error'}>{promoMessage}</small>}
+                  </div>
+                  <div>
+                    <span>ПОДЫТОГ</span><strong>{money(subtotal)}</strong>
+                  </div>
+                  {discount > 0 && <div><span>СКИДКА</span><strong className="promo-success">−{money(discount)}</strong></div>}
                   <div>
                     <span>TOTAL</span>
                     <strong>{money(total)}</strong>
