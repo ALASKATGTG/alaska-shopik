@@ -2316,3 +2316,36 @@ input[type="radio"] {
   .account-modal { padding: 24px 18px; }
   .account-trigger { padding: 8px; font-size: 10px; }
 }
+
+
+/* CUSTOMER ACCOUNT ENTRY — VISIBILITY FIX */
+.header-actions .account-trigger {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--green) !important;
+  background: rgba(217,255,67,.08) !important;
+  color: var(--green) !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.header-actions .account-trigger:hover { background: var(--green) !important; color: var(--black) !important; }
+.mobile-account-link {
+  display: block;
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--green);
+  text-align: left;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
