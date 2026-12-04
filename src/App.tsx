@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import AdminPanel from './AdminPanel'
 import { supabase } from './lib/supabase'
 import {
@@ -66,6 +66,8 @@ function Storefront() {
   const [accountOrders, setAccountOrders] = useState<any[]>([])
   const [accountMessage, setAccountMessage] = useState('')
   const [accountLoading, setAccountLoading] = useState(false)
+  const [accountStatusNotice, setAccountStatusNotice] = useState('')
+  const accountOrdersRef = useRef<any[]>([])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -79,21 +81,52 @@ function Storefront() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const loadCustomerOrders = async () => {
+  const loadCustomerOrders = async (silent = false) => {
     if (!accountUser) return
-    setAccountLoading(true)
-    setAccountMessage('')
+    if (!silent) setAccountLoading(true)
+    if (!silent) setAccountMessage('')
     const { data, error } = await supabase.from('orders')
       .select('id, order_number, items, total, status, created_at')
       .eq('user_id', accountUser.id).order('created_at', { ascending: false })
-    if (error) setAccountMessage('Не удалось загрузить заказы: ' + error.message)
-    else setAccountOrders(data ?? [])
-    setAccountLoading(false)
+
+    if (error) {
+      if (!silent) setAccountMessage('Не удалось загрузить заказы: ' + error.message)
+    } else {
+      const nextOrders = data ?? []
+      const previousOrders = accountOrdersRef.current
+      const previousStatuses = new Map(previousOrders.map(order => [order.id, order.status]))
+      const changedOrder = nextOrders.find(order =>
+        previousStatuses.has(order.id) && previousStatuses.get(order.id) !== order.status
+      )
+
+      if (changedOrder) {
+        setAccountStatusNotice(
+          `Заказ ${changedOrder.order_number}: новый статус — «${changedOrder.status}»`
+        )
+      }
+
+      accountOrdersRef.current = nextOrders
+      setAccountOrders(nextOrders)
+    }
+    if (!silent) setAccountLoading(false)
   }
 
   useEffect(() => {
-    if (accountOpen && accountUser) void loadCustomerOrders()
-  }, [accountOpen, accountUser?.id])
+    accountOrdersRef.current = []
+    setAccountOrders([])
+    setAccountStatusNotice('')
+    if (!accountUser) return
+
+    void loadCustomerOrders()
+    const refreshOrders = () => { void loadCustomerOrders(true) }
+    const intervalId = window.setInterval(refreshOrders, 15000)
+    window.addEventListener('focus', refreshOrders)
+
+    return () => {
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshOrders)
+    }
+  }, [accountUser?.id])
 
   const updateCart = (updater: (current: CartItem[]) => CartItem[]) => {
     setCart(current => {
@@ -215,6 +248,26 @@ function Storefront() {
 
   return (
     <main>
+      {accountStatusNotice && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed', zIndex: 1000, top: 16, left: '50%',
+            transform: 'translateX(-50%)', width: 'min(92vw, 520px)',
+            padding: '14px 18px', border: '1px solid #8bdc65',
+            borderRadius: 12, background: '#111', color: '#f5f5f5',
+            boxShadow: '0 12px 40px rgba(0,0,0,.4)', fontSize: 13,
+          }}
+        >
+          <strong style={{ color: '#8bdc65', display: 'block', marginBottom: 5 }}>ALASKA STORE / ОБНОВЛЕНИЕ ЗАКАЗА</strong>
+          {accountStatusNotice}
+          <button
+            onClick={() => setAccountStatusNotice('')}
+            aria-label="Закрыть уведомление"
+            style={{ float: 'right', marginLeft: 12, color: '#aaa', background: 'transparent', border: 0, cursor: 'pointer' }}
+          >×</button>
+        </div>
+      )}
       <div className="announcement">
         <span>ALASKA STORE / МАГАЗИН ОДЕЖДЫ</span>
         <span>ДОСТАВКА ПО ВСЕЙ РОССИИ</span>
