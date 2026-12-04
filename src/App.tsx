@@ -952,7 +952,14 @@ function Storefront() {
 }
 
 export default function App() {
-  const route = window.location.hash
+  const [route, setRoute] = useState(window.location.hash)
+
+  useEffect(() => {
+    const handleHashChange = () => setRoute(window.location.hash)
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
   if (route === '#/admin') return <AdminPanel />
   if (route === '#/privacy') return <LegalPages page="privacy" />
   if (route === '#/terms') return <LegalPages page="terms" />
