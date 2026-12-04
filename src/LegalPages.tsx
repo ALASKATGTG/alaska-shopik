@@ -3,7 +3,7 @@ import React from 'react'
 export type LegalPageType = 'privacy' | 'terms' | 'consent'
 
 const operator = 'Арабов Давид Сабирович'
-const email = 'Alaskasupport@gmail.com'
+const email = 'alaskasupporthelp@gmail.com'
 
 const content: Record<LegalPageType, { title: string; updated: string; body: React.ReactNode }> = {
   privacy: {
