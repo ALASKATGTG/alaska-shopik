@@ -43,6 +43,13 @@ function Storefront() {
   const [selectedSize, setSelectedSize] = useState('M')
   const [selectedColor, setSelectedColor] = useState('Чёрный')
   const [addedMessage, setAddedMessage] = useState(false)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [orderPlaced, setOrderPlaced] = useState('')
+  const [orderSubmitting, setOrderSubmitting] = useState(false)
+  const [orderError, setOrderError] = useState('')
+  const [customer, setCustomer] = useState({
+    name: '', phone: '', city: '', address: '', comment: '',
+  })
 
   useEffect(() => {
     let active = true
@@ -334,7 +341,7 @@ function Storefront() {
         <div className="faq-list">
           <details>
             <summary>Как оформить заказ?</summary>
-            <p>Выберите товар в каталоге и напишите нам в Telegram. Поддержка поможет уточнить наличие и оформить заказ.</p>
+            <p>Добавьте товары в корзину, заполните данные доставки и отправьте заказ. Менеджер свяжется с вами для подтверждения.</p>
           </details>
           <details>
             <summary>Как узнать, есть ли нужный размер?</summary>
@@ -502,7 +509,75 @@ function Storefront() {
               </button>
             </div>
 
-            {cartProducts.length === 0 ? (
+            {orderPlaced ? (
+              <div className="order-success">
+                <Check size={42} />
+                <span className="eyebrow">ALASKA STORE / ORDER SENT</span>
+                <h3>ЗАКАЗ ПРИНЯТ.</h3>
+                <p>Номер заказа: <strong>{orderPlaced}</strong></p>
+                <p>Мы свяжемся с вами для подтверждения заказа и согласования доставки.</p>
+                <button className="primary-button" onClick={() => {
+                  setOrderPlaced('')
+                  setCheckoutOpen(false)
+                  setCartOpen(false)
+                }}>ЗАКРЫТЬ</button>
+              </div>
+            ) : checkoutOpen ? (
+              <form className="checkout-form" onSubmit={async event => {
+                event.preventDefault()
+                if (!cartProducts.length || orderSubmitting) return
+                setOrderSubmitting(true)
+                setOrderError('')
+                const orderNumber = 'AL-' + Date.now().toString().slice(-8)
+                const orderItems = cartProducts.map(item => ({
+                  product_id: item.product.id,
+                  name: item.product.name,
+                  category: item.product.category,
+                  price: item.product.price,
+                  size: item.size,
+                  color: item.color,
+                  quantity: item.quantity,
+                  line_total: item.product.price * item.quantity,
+                  image: item.product.image,
+                }))
+                const { error } = await supabase.from('orders').insert({
+                  order_number: orderNumber,
+                  customer_name: customer.name.trim(),
+                  phone: customer.phone.trim(),
+                  city: customer.city.trim(),
+                  address: customer.address.trim(),
+                  comment: customer.comment.trim() || null,
+                  items: orderItems,
+                  total,
+                  status: 'Новый',
+                })
+                setOrderSubmitting(false)
+                if (error) {
+                  setOrderError('Не удалось отправить заказ. Попробуйте ещё раз или напишите в поддержку.')
+                  return
+                }
+                setCart([])
+                setOrderPlaced(orderNumber)
+              }}>
+                <button type="button" className="checkout-back" onClick={() => setCheckoutOpen(false)}>← НАЗАД В КОРЗИНУ</button>
+                <span className="eyebrow">02 / DELIVERY DETAILS</span>
+                <h3>ОФОРМЛЕНИЕ ЗАКАЗА</h3>
+                <div className="checkout-summary">
+                  <span>{cartCount} товара(ов)</span>
+                  <strong>{money(total)}</strong>
+                </div>
+                <label>Имя и фамилия<input value={customer.name} onChange={e => setCustomer({...customer, name:e.target.value})} autoComplete="name" required maxLength={100} placeholder="Как к вам обращаться?" /></label>
+                <label>Телефон<input value={customer.phone} onChange={e => setCustomer({...customer, phone:e.target.value})} autoComplete="tel" required maxLength={30} placeholder="+7 900 000-00-00" /></label>
+                <label>Город<input value={customer.city} onChange={e => setCustomer({...customer, city:e.target.value})} autoComplete="address-level2" required maxLength={100} placeholder="Город доставки" /></label>
+                <label>Адрес или пункт выдачи<input value={customer.address} onChange={e => setCustomer({...customer, address:e.target.value})} autoComplete="street-address" required maxLength={250} placeholder="Адрес / пункт выдачи" /></label>
+                <label>Комментарий к заказу<textarea value={customer.comment} onChange={e => setCustomer({...customer, comment:e.target.value})} rows={3} maxLength={1000} placeholder="Пожелания по заказу (необязательно)" /></label>
+                {orderError && <p className="checkout-error">{orderError}</p>}
+                <button className="primary-button checkout-submit" type="submit" disabled={orderSubmitting}>
+                  {orderSubmitting ? 'ОТПРАВКА...' : 'ПОДТВЕРДИТЬ ЗАКАЗ'} <ArrowRight size={17} />
+                </button>
+                <p className="checkout-note">Оплата и окончательная стоимость доставки согласовываются после подтверждения заказа менеджером.</p>
+              </form>
+            ) : cartProducts.length === 0 ? (
               <div className="cart-empty">
                 <ShoppingBag size={40} />
                 <h3>YOUR BAG IS EMPTY.</h3>
@@ -575,11 +650,12 @@ function Storefront() {
 
                   <button
                     className="primary-button"
-                    onClick={() =>
-                      alert('Корзина готова. Подключение оформления заказов — следующий этап.')
-                    }
+                    onClick={() => {
+                      setCheckoutOpen(true)
+                      setOrderError('')
+                    }}
                   >
-                    CHECKOUT <ArrowRight size={17} />
+                    ОФОРМИТЬ ЗАКАЗ <ArrowRight size={17} />
                   </button>
 
                   <p>Доставка рассчитывается при оформлении заказа.</p>
