@@ -2241,3 +2241,35 @@ input[type="radio"] {
   .faq-section { padding: 72px 22px; }
   .faq-list summary { font-size: 13px; }
 }
+
+
+/* CHECKOUT */
+.checkout-form { display:flex; flex-direction:column; gap:15px; padding:22px 0; }
+.checkout-form h3 { margin:0 0 4px; font:700 24px 'Space Grotesk',sans-serif; }
+.checkout-form label { display:flex; flex-direction:column; gap:7px; color:#c3c8bd; font-size:10px; font-weight:700; letter-spacing:.4px; }
+.checkout-form input, .checkout-form textarea { width:100%; min-height:44px; padding:11px 12px; border:1px solid var(--line)!important; background:#111410!important; color:white!important; font:12px inherit; }
+.checkout-form textarea { resize:vertical; }
+.checkout-summary { display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); color:var(--muted); font-size:11px; }
+.checkout-summary strong { color:var(--green); font-size:18px; }
+.checkout-back { align-self:flex-start; padding:0; border:0; background:transparent; color:var(--green); font-size:9px; font-weight:800; letter-spacing:1px; }
+.checkout-submit { width:100%; margin-top:4px; }
+.checkout-submit:disabled { opacity:.6; cursor:wait; }
+.checkout-note { color:var(--muted); font-size:10px; line-height:1.6; }
+.checkout-error { color:#ff8f8f; font-size:11px; line-height:1.5; }
+.order-success { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; }
+.order-success > svg { color:var(--green); }
+.order-success h3 { margin:0; font:700 27px 'Space Grotesk',sans-serif; }
+.order-success p { color:var(--muted); font-size:12px; line-height:1.7; }
+.order-success p strong { color:var(--green); }
+.order-success .primary-button { width:100%; margin-top:10px; }
+.admin-order-list { display:grid; gap:14px; }
+.admin-order-card { padding:20px; border:1px solid var(--line); background:var(--card); }
+.admin-order-top { display:flex; justify-content:space-between; gap:15px; }
+.admin-order-top h3 { margin:7px 0 4px; font:600 16px 'Space Grotesk',sans-serif; }
+.admin-order-top p, .admin-order-contact { color:var(--muted); font-size:10px; line-height:1.7; }
+.admin-order-top > strong { color:var(--green); white-space:nowrap; }
+.admin-order-contact { display:grid; gap:4px; margin:15px 0; }
+.admin-order-contact a { color:var(--green); }
+.admin-order-items { padding:12px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); color:#d5d8d0; font-size:10px; line-height:1.8; }
+.admin-order-status { display:flex; align-items:center; gap:12px; margin-top:14px; color:var(--muted); font-size:9px; font-weight:800; letter-spacing:1px; }
+.admin-order-status select { min-height:36px; padding:0 10px; border:1px solid var(--line); background:#090c08; color:white; }
