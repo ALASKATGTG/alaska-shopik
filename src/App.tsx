@@ -36,7 +36,14 @@ function Storefront() {
   const [search, setSearch] = useState('')
   const [products, setProducts] = useState<Product[]>([])
   const [favorites, setFavorites] = useState<string[]>([])
-  const [cart, setCart] = useState<CartItem[]>([])
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = window.localStorage.getItem('alaska-store-cart')
+      return saved ? JSON.parse(saved) as CartItem[] : []
+    } catch {
+      return []
+    }
+  })
   const [cartOpen, setCartOpen] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
@@ -50,6 +57,14 @@ function Storefront() {
   const [customer, setCustomer] = useState({
     name: '', phone: '', city: '', address: '', comment: '',
   })
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('alaska-store-cart', JSON.stringify(cart))
+    } catch (error) {
+      console.warn('Could not persist ALASKA cart:', error)
+    }
+  }, [cart])
 
   useEffect(() => {
     let active = true
