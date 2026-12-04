@@ -28,72 +28,13 @@ type CartItem = {
   quantity: number
 }
 
-const initialProducts: Product[] = [
-  {
-    id: 'local-1', name: 'ALASKA OVERSIZE HOODIE', category: 'Худи',
-    price: 6990, oldPrice: 8990, tag: 'BESTSELLER',
-    image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85',
-    description: 'Объёмное худи в стиле ALASKA. Универсальная модель для повседневных образов.',
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Серый'],
-  },
-  {
-    id: 'local-2', name: 'CORE HEAVY T-SHIRT', category: 'Футболки',
-    price: 3290, tag: 'NEW',
-    image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85',
-    description: 'Базовая футболка свободного кроя. Минимализм и комфорт на каждый день.',
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Белый', 'Чёрный'],
-  },
-  {
-    id: 'local-3', name: 'URBAN CARGO PANTS', category: 'Брюки',
-    price: 5990,
-    image: 'https://images.unsplash.com/photo-1517438476312-10d79c077509?w=900&q=85',
-    description: 'Брюки карго с утилитарным характером и свободной посадкой.',
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Хаки'],
-  },
-  {
-    id: 'local-4', name: 'ALASKA ZIP JACKET', category: 'Верхняя одежда',
-    price: 8990, tag: 'LIMITED',
-    image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=900&q=85',
-    description: 'Куртка на молнии для городских образов и прохладной погоды.',
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Серый'],
-  },
-  {
-    id: 'local-5', name: 'ESSENTIAL SWEATPANTS', category: 'Брюки',
-    price: 4990,
-    image: 'https://images.unsplash.com/photo-1506629905607-d9a9d5c9b4a5?w=900&q=85',
-    description: 'Комфортные спортивные брюки лаконичного дизайна.',
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Серый'],
-  },
-  {
-    id: 'local-6', name: 'ALASKA STREET CAP', category: 'Аксессуары',
-    price: 2490,
-    image: 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=900&q=85',
-    description: 'Универсальная кепка, завершающая повседневный streetwear-образ.',
-    sizes: ['ONE SIZE'], colors: ['Чёрный', 'Белый'],
-  },
-  {
-    id: 'local-7', name: 'GRAPHIC OVERSIZE TEE', category: 'Футболки',
-    price: 3790,
-    image: 'https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=900&q=85',
-    description: 'Футболка свободного кроя с акцентом на индивидуальный стиль.',
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Белый', 'Чёрный'],
-  },
-  {
-    id: 'local-8', name: 'TECHNICAL PUFFER', category: 'Верхняя одежда',
-    price: 12990, tag: 'NEW',
-    image: 'https://images.unsplash.com/photo-1544923246-77307dd654cb?w=900&q=85',
-    description: 'Объёмная верхняя одежда в современном городском стиле.',
-    sizes: ['S', 'M', 'L', 'XL'], colors: ['Чёрный', 'Серый'],
-  },
-]
-
 const categories = ['Все', 'Футболки', 'Худи', 'Брюки', 'Верхняя одежда', 'Аксессуары']
 const money = (price: number) => new Intl.NumberFormat('ru-RU').format(price) + ' ₽'
 
 function Storefront() {
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
-  const [products, setProducts] = useState<Product[]>(initialProducts)
+  const [products, setProducts] = useState<Product[]>([])
   const [favorites, setFavorites] = useState<string[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
   const [cartOpen, setCartOpen] = useState(false)
@@ -205,9 +146,9 @@ function Storefront() {
   return (
     <main>
       <div className="announcement">
-        <span>ALASKA® INDEPENDENT STREETWEAR</span>
+        <span>ALASKA STORE / МАГАЗИН ОДЕЖДЫ</span>
         <span>ДОСТАВКА ПО ВСЕЙ РОССИИ</span>
-        <span>NEW COLLECTION 2026</span>
+        <span>НОВЫЕ ПОСТУПЛЕНИЯ</span>
       </div>
 
       <header className="header">
@@ -223,8 +164,8 @@ function Storefront() {
 
         <nav className="desktop-nav">
           <a href="#catalog">КАТАЛОГ</a>
-          <a href="#about">О БРЕНДЕ</a>
-          <a href="#collection">КОЛЛЕКЦИЯ</a>
+          <a href="#about">О МАГАЗИНЕ</a>
+          <a href="#collection">ПОДБОРКИ</a>
           <a href="#footer">КОНТАКТЫ</a>
         </nav>
 
@@ -255,8 +196,8 @@ function Storefront() {
       {mobileMenu && (
         <div className="mobile-menu">
           <a href="#catalog" onClick={() => setMobileMenu(false)}>КАТАЛОГ</a>
-          <a href="#about" onClick={() => setMobileMenu(false)}>О БРЕНДЕ</a>
-          <a href="#collection" onClick={() => setMobileMenu(false)}>КОЛЛЕКЦИЯ</a>
+          <a href="#about" onClick={() => setMobileMenu(false)}>О МАГАЗИНЕ</a>
+          <a href="#collection" onClick={() => setMobileMenu(false)}>ПОДБОРКИ</a>
           <a href="#footer" onClick={() => setMobileMenu(false)}>КОНТАКТЫ</a>
         </div>
       )}
@@ -268,20 +209,20 @@ function Storefront() {
         <div className="hero-content">
           <div className="hero-label">
             <span className="green-dot" />
-            INDEPENDENT FASHION BRAND / 2026
+            ONLINE STORE / 2026
           </div>
 
-          <h1>OWN<br />YOUR<br /><span>STYLE.</span></h1>
-          <p>Не следуй за трендами.<br />Создавай собственные правила.</p>
+          <h1>FIND<br />YOUR<br /><span>STYLE.</span></h1>
+          <p>Одежда и аксессуары разных брендов.<br />Находи вещи под свой стиль.</p>
 
           <button className="primary-button" onClick={scrollToCatalog}>
-            СМОТРЕТЬ КОЛЛЕКЦИЮ <ArrowRight size={18} />
+            СМОТРЕТЬ КАТАЛОГ <ArrowRight size={18} />
           </button>
         </div>
 
         <div className="hero-bottom">
-          <span>01 — 08 / NEW DROP</span>
-          <span>DESIGNED FOR EVERYDAY MOVEMENT</span>
+          <span>ALASKA STORE / CATALOG</span>
+          <span>ПОДБОРКА АКТУАЛЬНЫХ ВЕЩЕЙ</span>
           <a href="#catalog">SCROLL TO EXPLORE <ArrowDown size={16} /></a>
         </div>
 
@@ -290,9 +231,9 @@ function Storefront() {
 
       <section className="ticker">
         <div>
-          ALASKA® <span>✳</span> NO RULES <span>✳</span> OWN YOUR STYLE
+          ALASKA STORE <span>✳</span> YOUR STYLE <span>✳</span> YOUR CHOICE
           <span>✳</span> ALASKA® <span>✳</span> NO RULES <span>✳</span>
-          OWN YOUR STYLE <span>✳</span>
+          YOUR STYLE <span>✳</span>
         </div>
       </section>
 
@@ -318,7 +259,7 @@ function Storefront() {
             />
 
             <div className="collection-card-content">
-              <span>01 / EVERYDAY ESSENTIALS</span>
+              <span>01 / ПОВСЕДНЕВНЫЙ СТИЛЬ</span>
               <h3>DAILY<br />UNIFORM.</h3>
               <button onClick={scrollToCatalog}>
                 EXPLORE <MoveUpRight size={17} />
@@ -333,7 +274,7 @@ function Storefront() {
             />
 
             <div className="collection-card-content">
-              <span>02 / STREET CULTURE</span>
+              <span>02 / ГОРОДСКОЙ СТИЛЬ</span>
               <h3>BE<br />YOURSELF.</h3>
               <button onClick={scrollToCatalog}>
                 EXPLORE <MoveUpRight size={17} />
@@ -346,9 +287,9 @@ function Storefront() {
       <section className="catalog-section" id="catalog">
         <div className="catalog-heading">
           <div>
-            <span className="eyebrow">02 / SHOP ALASKA</span>
+            <span className="eyebrow">02 / КАТАЛОГ МАГАЗИНА</span>
             <h2>THE CATALOG<span>.</span></h2>
-            <p>Выбирай то, что отражает тебя.</p>
+            <p>Выбирай вещи, которые подходят именно тебе.</p>
           </div>
 
           <span className="product-count">
@@ -469,16 +410,15 @@ function Storefront() {
         </div>
 
         <div className="manifesto-content">
-          <span className="eyebrow">03 / OUR PHILOSOPHY</span>
-          <h2>NOT MADE<br />TO <span>FIT IN.</span></h2>
+          <span className="eyebrow">03 / О МАГАЗИНЕ</span>
+          <h2>YOUR STYLE.<br /><span>YOUR CHOICE.</span></h2>
 
           <p>
-            ALASKA — больше, чем одежда. Это свобода быть собой,
-            не подстраиваться под ожидания и выбирать свой собственный стиль.
+            ALASKA — магазин одежды и аксессуаров разных брендов. Мы собираем в одном месте интересные модели, чтобы тебе было проще находить вещи под свой стиль и бюджет.
           </p>
 
           <a href="#catalog" className="text-link">
-            DISCOVER ALASKA <ArrowRight size={17} />
+            О МАГАЗИНЕ <ArrowRight size={17} />
           </a>
 
           <div className="manifesto-number">001 / 026</div>
@@ -488,7 +428,7 @@ function Storefront() {
       <section className="newsletter">
         <span className="eyebrow">04 / STAY CONNECTED</span>
         <h2>JOIN THE<br /><span>ALASKA WORLD.</span></h2>
-        <p>Будь первым, кто узнает о новых коллекциях.</p>
+        <p>Следи за обновлениями каталога и новыми поступлениями.</p>
 
         <a
           className="primary-button"
@@ -504,15 +444,15 @@ function Storefront() {
         <div className="footer-main">
           <div>
             <a href="#home" className="footer-logo">ALASKA<span>®</span></a>
-            <p>INDEPENDENT STREETWEAR BRAND.</p>
+            <p>МАГАЗИН ОДЕЖДЫ И АКСЕССУАРОВ.</p>
           </div>
 
           <div className="footer-links">
             <div>
               <span>EXPLORE</span>
               <a href="#catalog">Каталог</a>
-              <a href="#collection">Коллекция</a>
-              <a href="#about">О бренде</a>
+              <a href="#collection">Подборки</a>
+              <a href="#about">О магазине</a>
             </div>
 
             <div>
@@ -526,7 +466,7 @@ function Storefront() {
         </div>
 
         <div className="footer-bottom">
-          <span>© 2026 ALASKA STORE. ALL RIGHTS RESERVED.</span>
+          <span>© 2026 ALASKA STORE. МАГАЗИН ОДЕЖДЫ И АКСЕССУАРОВ.</span>
           <span>MADE FOR INDIVIDUALS.</span>
           <a href="#home">BACK TO TOP ↑</a>
           <a href="#/admin">ADMIN ↗</a>
