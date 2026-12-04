@@ -2349,3 +2349,7 @@ input[type="radio"] {
   font-weight: 800;
   letter-spacing: 1px;
 }
+
+
+/* Favorites catalog filter */
+.category-list .category { display: inline-flex; align-items: center; gap: 6px; }
