@@ -52,6 +52,7 @@ export default function AdminPanel() {
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [orderSearch, setOrderSearch] = useState('')
   const [orderStatusFilter, setOrderStatusFilter] = useState('Все')
+  const [customerSearch, setCustomerSearch] = useState('')
   const [promoCodes, setPromoCodes] = useState<any[]>([])
   const [promoCode, setPromoCode] = useState('')
   const [promoType, setPromoType] = useState<'percent' | 'fixed'>('percent')
@@ -77,6 +78,24 @@ export default function AdminPanel() {
   })
   const todayRevenue = todayOrders.filter(order => order.status !== 'Отменён').reduce((sum, order) => sum + Number(order.total || 0), 0)
   const monthRevenue = monthOrders.filter(order => order.status !== 'Отменён').reduce((sum, order) => sum + Number(order.total || 0), 0)
+  const customers = Object.values(orders.reduce((groups: Record<string, any>, order) => {
+    const phone = String(order.phone || '').replace(/[^0-9+]/g, '')
+    const key = phone || `${String(order.customer_name || 'Покупатель').trim().toLocaleLowerCase('ru')}|${String(order.city || '').trim().toLocaleLowerCase('ru')}`
+    if (!groups[key]) groups[key] = { key, name: order.customer_name || 'Покупатель', phone: order.phone || '', city: order.city || '', orders: [], spent: 0, lastOrderAt: order.created_at }
+    groups[key].orders.push(order)
+    if (order.status === 'Завершён') groups[key].spent += Number(order.total || 0)
+    if (new Date(order.created_at).getTime() > new Date(groups[key].lastOrderAt).getTime()) {
+      groups[key].lastOrderAt = order.created_at
+      groups[key].name = order.customer_name || groups[key].name
+      groups[key].city = order.city || groups[key].city
+    }
+    return groups
+  }, {})).sort((a: any, b: any) => new Date(b.lastOrderAt).getTime() - new Date(a.lastOrderAt).getTime())
+  const filteredCustomers = customers.filter((customer: any) =>
+    [customer.name, customer.phone, customer.city].some(value =>
+      String(value || '').toLocaleLowerCase('ru').includes(customerSearch.trim().toLocaleLowerCase('ru'))
+    )
+  )
   const filteredOrders = orders.filter(order => {
     const query = orderSearch.trim().toLocaleLowerCase('ru')
     const matchesQuery = !query || [order.order_number, order.customer_name, order.phone, order.city]
@@ -391,6 +410,7 @@ export default function AdminPanel() {
           <a href="#admin-product-form">ТОВАРЫ</a>
           <a href="#admin-promos">ПРОМОКОДЫ <span>{promoCodes.length}</span></a>
           <a href="#admin-orders">ЗАКАЗЫ <span>{orders.length}</span></a>
+          <a href="#admin-customers">КЛИЕНТЫ <span>{customers.length}</span></a>
           <a href="#admin-reviews">ОТЗЫВЫ</a>
         </nav>
 
@@ -534,6 +554,51 @@ export default function AdminPanel() {
                   </div>
                 </article>
               ))}
+            </div>
+          )}
+        </section>
+        <section id="admin-customers" className="admin-list-section admin-customers-section">
+          <div className="admin-list-heading"><div><span className="admin-kicker">CUSTOMER DATABASE</span><h2>КЛИЕНТЫ ({customers.length})</h2></div></div>
+          <div className="admin-customer-summary">
+            <article><span>ПОКУПАТЕЛИ</span><strong>{customers.length}</strong></article>
+            <article><span>ЗАВЕРШЁННЫЕ ЗАКАЗЫ</span><strong>{completedOrders.length}</strong></article>
+            <article><span>СУММА ПОКУПОК</span><strong>{money(revenue)}</strong></article>
+          </div>
+          <div className="admin-order-filters">
+            <input aria-label="Поиск клиентов" value={customerSearch} onChange={event => setCustomerSearch(event.target.value)} placeholder="Поиск по имени, телефону или городу" />
+            <span>{filteredCustomers.length} из {customers.length}</span>
+          </div>
+          {ordersLoading ? <p className="admin-muted">ЗАГРУЗКА ДАННЫХ КЛИЕНТОВ...</p> : customers.length === 0 ? <p className="admin-muted">Покупатели появятся здесь после оформления заказов.</p> : filteredCustomers.length === 0 ? <p className="admin-muted">Клиенты не найдены.</p> : (
+            <div className="admin-customer-list">
+              {filteredCustomers.map((customer: any) => {
+                const successfulOrders = customer.orders.filter((order: any) => order.status === 'Завершён')
+                const activeOrders = customer.orders.filter((order: any) => !['Завершён', 'Отменён'].includes(order.status))
+                return (
+                  <article className="admin-customer-card" key={customer.key}>
+                    <div className="admin-customer-main">
+                      <div><span className="admin-kicker">{customer.city || 'ГОРОД НЕ УКАЗАН'}</span><h3>{customer.name}</h3>
+                        {customer.phone ? <a href={`tel:${customer.phone}`}>{customer.phone}</a> : <span className="admin-muted">Телефон не указан</span>}
+                      </div>
+                      <strong>{money(customer.spent)}</strong>
+                    </div>
+                    <div className="admin-customer-meta">
+                      <span>Всего заказов: <b>{customer.orders.length}</b></span>
+                      <span>Завершено: <b>{successfulOrders.length}</b></span>
+                      <span>Активных: <b>{activeOrders.length}</b></span>
+                      <span>Последний заказ: <b>{new Date(customer.lastOrderAt).toLocaleDateString('ru-RU')}</b></span>
+                    </div>
+                    <details className="admin-customer-history">
+                      <summary>ИСТОРИЯ ЗАКАЗОВ ({customer.orders.length})</summary>
+                      {customer.orders.map((order: any) => (
+                        <div className="admin-customer-history-row" key={order.id}>
+                          <span>{order.order_number} · {new Date(order.created_at).toLocaleDateString('ru-RU')}</span>
+                          <span>{order.status}</span><b>{money(Number(order.total || 0))}</b>
+                        </div>
+                      ))}
+                    </details>
+                  </article>
+                )
+              })}
             </div>
           )}
         </section>
