@@ -142,6 +142,24 @@ export default function AdminPanel() {
     return matchesQuery && matchesStatus
   })
 
+  const stockAlerts = products.flatMap(product => {
+    if (!product.stock_tracking) return []
+    const entries = Object.entries(product.stock || {})
+    if (!entries.length) return [{ productId: product.id, productName: product.name, variant: 'Остатки не заполнены', quantity: 0, unconfigured: true }]
+    return entries.map(([key, rawQuantity]) => {
+      const [size, color] = key.split('|||')
+      return {
+        productId: product.id,
+        productName: product.name,
+        variant: [size, color].filter(Boolean).join(' · ') || 'Вариант',
+        quantity: Math.max(0, Number(rawQuantity) || 0),
+        unconfigured: false,
+      }
+    }).filter(item => item.quantity <= 3)
+  })
+  const outOfStockCount = stockAlerts.filter(item => item.quantity === 0).length
+  const lowStockCount = stockAlerts.filter(item => item.quantity > 0 && item.quantity <= 3).length
+
   const exportOrdersCsv = () => {
     const cell = (value: unknown) => {
       let text = String(value ?? '')
@@ -609,6 +627,24 @@ export default function AdminPanel() {
 
         <section className="admin-list-section">
           <div className="admin-list-heading"><div><span className="admin-kicker">STORE INVENTORY</span><h2>ВСЕ ТОВАРЫ</h2></div><button className="admin-quiet" onClick={loadProducts}>ОБНОВИТЬ</button></div>
+          <div className="admin-stock-alerts">
+            <div className="admin-stock-alert-heading">
+              <div><span className="admin-kicker">STOCK CONTROL</span><h3>КОНТРОЛЬ ОСТАТКОВ</h3></div>
+              <div className="admin-stock-alert-counts">
+                <span className="admin-stock-out">{outOfStockCount} НЕТ В НАЛИЧИИ</span>
+                <span className="admin-stock-low">{lowStockCount} МАЛО ОСТАЛОСЬ</span>
+              </div>
+            </div>
+            {stockAlerts.length === 0
+              ? <p className="admin-muted">Критичных остатков нет. Порог предупреждения — 3 шт.</p>
+              : <div className="admin-stock-alert-list">
+                {stockAlerts.map((item, index) => <div className="admin-stock-alert-row" key={item.productId + '-' + index}>
+                  <span>{item.productName}<small>{item.variant}</small></span>
+                  <strong className={item.quantity === 0 ? 'is-out' : 'is-low'}>{item.unconfigured ? 'НЕ НАСТРОЕНО' : item.quantity === 0 ? 'НЕТ В НАЛИЧИИ' : item.quantity + ' шт.'}</strong>
+                  <button type="button" className="admin-quiet" onClick={() => { const product = products.find(row => row.id === item.productId); if (product) editProduct(product) }}>ИЗМЕНИТЬ</button>
+                </div>)}
+              </div>}
+          </div>
           {loading ? <p className="admin-muted">ЗАГРУЗКА ТОВАРОВ...</p> : products.length === 0 ? <p className="admin-muted">В базе пока нет товаров. Добавь первый товар через форму выше.</p> : (
             <div className="admin-product-list">
               {products.map(product => (
