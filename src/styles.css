@@ -2611,3 +2611,19 @@ input[type="radio"] {
 .admin-customer-history-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px}
 .admin-customer-history-row b{color:var(--white);white-space:nowrap}
 @media(max-width:600px){.admin-customer-summary{gap:7px}.admin-customer-summary article{padding:11px}.admin-customer-summary span{font-size:8px}.admin-customer-card{padding:14px}.admin-customer-meta{gap:8px 12px}.admin-customer-history-row{grid-template-columns:1fr auto;gap:6px}.admin-customer-history-row b{grid-column:2}}
+
+/* ALASKA VIP / customer account and admin CRM */
+.vip-account-card{display:grid;gap:8px;margin:18px 0;padding:18px;border:1px solid #454b3b;background:linear-gradient(135deg,#151a11,#0d100c)}
+.vip-account-card.active{border-color:var(--green);background:rgba(217,255,67,.055)}
+.vip-account-card>span{color:var(--green);font-size:9px;font-weight:800;letter-spacing:1.4px}
+.vip-account-card>strong{font:700 19px 'Space Grotesk',sans-serif;letter-spacing:.3px}
+.vip-account-card small{color:var(--muted);font-size:10px;line-height:1.6}
+.admin-customer-controls{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid rgba(217,255,67,.25);background:rgba(217,255,67,.025)}
+.admin-customer-controls>label{display:grid;gap:7px;color:var(--muted);font-size:10px}
+.admin-customer-controls input:not([type=checkbox]),.admin-customer-controls textarea{width:100%;min-height:38px;box-sizing:border-box;padding:10px;border:1px solid var(--line);background:#10130f;color:var(--white);font:inherit;font-size:11px}
+.admin-customer-controls textarea{min-height:70px;resize:vertical}
+.admin-customer-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-customer-control-grid label{display:grid;gap:6px;color:var(--muted);font-size:9px}
+.admin-customer-block{display:flex!important;grid-template-columns:16px 1fr;align-items:center;gap:9px!important}
+.admin-customer-block input{width:16px;height:16px;accent-color:var(--green)}
+@media(max-width:600px){.admin-customer-controls{padding:12px}.admin-customer-control-grid{grid-template-columns:1fr}}
