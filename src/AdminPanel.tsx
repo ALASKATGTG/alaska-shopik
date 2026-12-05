@@ -19,6 +19,7 @@ type ProductRow = {
   sizes: string[] | null
   colors: string[] | null
   active: boolean
+  premium_only?: boolean
 }
 
 const emptyForm = {
@@ -31,6 +32,7 @@ const emptyForm = {
   sizes: 'S, M, L, XL',
   colors: 'Чёрный, Серый',
   active: true,
+  premium_only: false,
   image: '',
 }
 
@@ -53,6 +55,7 @@ export default function AdminPanel() {
   const [orderSearch, setOrderSearch] = useState('')
   const [orderStatusFilter, setOrderStatusFilter] = useState('Все')
   const [customerSearch, setCustomerSearch] = useState('')
+  const [customerProfiles, setCustomerProfiles] = useState<Record<string, any>>({})
   const [promoCodes, setPromoCodes] = useState<any[]>([])
   const [promoCode, setPromoCode] = useState('')
   const [promoType, setPromoType] = useState<'percent' | 'fixed'>('percent')
@@ -61,6 +64,7 @@ export default function AdminPanel() {
   const [promoMaxUses, setPromoMaxUses] = useState('')
   const [promoExpires, setPromoExpires] = useState('')
   const [promoSaving, setPromoSaving] = useState(false)
+  const [promoPremiumOnly, setPromoPremiumOnly] = useState(false)
 
   const isAdmin = userId === ADMIN_UID
   const nonCancelledOrders = orders.filter(order => order.status !== 'Отменён')
@@ -81,8 +85,9 @@ export default function AdminPanel() {
   const customers = Object.values(orders.reduce((groups: Record<string, any>, order) => {
     const phone = String(order.phone || '').replace(/[^0-9+]/g, '')
     const key = phone || `${String(order.customer_name || 'Покупатель').trim().toLocaleLowerCase('ru')}|${String(order.city || '').trim().toLocaleLowerCase('ru')}`
-    if (!groups[key]) groups[key] = { key, name: order.customer_name || 'Покупатель', phone: order.phone || '', city: order.city || '', orders: [], spent: 0, lastOrderAt: order.created_at }
+    if (!groups[key]) groups[key] = { key, user_id: order.user_id || null, name: order.customer_name || 'Покупатель', phone: order.phone || '', city: order.city || '', orders: [], spent: 0, lastOrderAt: order.created_at }
     groups[key].orders.push(order)
+    if (!groups[key].user_id && order.user_id) groups[key].user_id = order.user_id
     if (order.status === 'Завершён') groups[key].spent += Number(order.total || 0)
     if (new Date(order.created_at).getTime() > new Date(groups[key].lastOrderAt).getTime()) {
       groups[key].lastOrderAt = order.created_at
@@ -134,6 +139,7 @@ export default function AdminPanel() {
       void loadProducts()
       void loadOrders()
       void loadPromoCodes()
+      void loadCustomerProfiles()
     }
   }, [isAdmin])
 
@@ -160,6 +166,28 @@ export default function AdminPanel() {
     setOrdersLoading(false)
   }
 
+  const loadCustomerProfiles = async () => {
+    const { data, error } = await supabase.from('customer_profiles').select('*')
+    if (error) { setMessage('Ошибка загрузки профилей клиентов: ' + error.message); return }
+    setCustomerProfiles(Object.fromEntries((data ?? []).map((profile: any) => [profile.user_id, profile])))
+  }
+
+  const saveCustomerProfile = async (userId: string, values: any) => {
+    const payload = {
+      user_id: userId,
+      note: String(values.note || '').slice(0, 1000),
+      discount_percent: Math.max(0, Math.min(100, Number(values.discount_percent) || 0)),
+      is_blocked: Boolean(values.is_blocked),
+      premium_until: values.premium_until ? new Date(values.premium_until).toISOString() : null,
+      premium_cashback_percent: Math.max(0, Math.min(100, Number(values.premium_cashback_percent) || 5)),
+      weekly_discount_percent: Math.max(0, Math.min(100, Number(values.weekly_discount_percent) || 10)),
+      updated_at: new Date().toISOString(),
+    }
+    const { error } = await supabase.from('customer_profiles').upsert(payload, { onConflict: 'user_id' })
+    if (error) setMessage('Не удалось сохранить профиль клиента: ' + error.message)
+    else { setCustomerProfiles(current => ({ ...current, [userId]: payload })); setMessage('Профиль клиента сохранён.') }
+  }
+
   const loadPromoCodes = async () => {
     const { data, error } = await supabase.from('promo_codes')
       .select('*').order('created_at', { ascending: false })
@@ -183,6 +211,7 @@ export default function AdminPanel() {
       max_uses: promoMaxUses ? Math.max(1, Number(promoMaxUses)) : null,
       expires_at: promoExpires ? new Date(promoExpires).toISOString() : null,
       active: true,
+      premium_only: promoPremiumOnly,
     })
     setPromoSaving(false)
     if (error) setMessage('Не удалось создать промокод: ' + error.message)
@@ -193,6 +222,7 @@ export default function AdminPanel() {
       setPromoMinOrder('0')
       setPromoMaxUses('')
       setPromoExpires('')
+      setPromoPremiumOnly(false)
       await loadPromoCodes()
     }
   }
@@ -270,6 +300,7 @@ export default function AdminPanel() {
       sizes: (product.sizes ?? []).join(', '),
       colors: (product.colors ?? []).join(', '),
       active: product.active,
+      premium_only: Boolean(product.premium_only),
       image: product.image ?? '',
     })
     setPhoto(null)
@@ -312,6 +343,7 @@ export default function AdminPanel() {
       sizes: form.sizes.split(',').map(value => value.trim()).filter(Boolean),
       colors: form.colors.split(',').map(value => value.trim()).filter(Boolean),
       active: form.active,
+      premium_only: form.premium_only,
     }
 
     const result = editingId
@@ -429,6 +461,7 @@ export default function AdminPanel() {
             <label className="admin-field admin-wide">Описание<textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Описание товара..." /></label>
             <label className="admin-field">Размеры<input value={form.sizes} onChange={e => setForm({ ...form, sizes: e.target.value })} placeholder="S, M, L, XL" /></label>
             <label className="admin-field">Цвета<input value={form.colors} onChange={e => setForm({ ...form, colors: e.target.value })} placeholder="Чёрный, Серый" /></label>
+            <label className="admin-field admin-wide">ТОЛЬКО ДЛЯ ALASKA VIP <input type="checkbox" checked={form.premium_only} onChange={e => setForm({ ...form, premium_only: e.target.checked })} /></label>
             <div className="admin-field admin-wide">
               <span className="admin-label">ФОТО ТОВАРА</span>
               <label className="admin-upload">
@@ -484,13 +517,14 @@ export default function AdminPanel() {
               <label className="admin-field">МИНИМАЛЬНЫЙ ЗАКАЗ, ₽<input type="number" min="0" step="1" value={promoMinOrder} onChange={e => setPromoMinOrder(e.target.value)} /></label>
               <label className="admin-field">ЛИМИТ ИСПОЛЬЗОВАНИЙ<input type="number" min="1" step="1" value={promoMaxUses} onChange={e => setPromoMaxUses(e.target.value)} placeholder="Без лимита" /></label>
               <label className="admin-field">ДЕЙСТВУЕТ ДО<input type="datetime-local" value={promoExpires} onChange={e => setPromoExpires(e.target.value)} /></label>
+              <label className="admin-field admin-wide"><span className="admin-label">ТОЛЬКО ДЛЯ ALASKA VIP</span><input type="checkbox" checked={promoPremiumOnly} onChange={e => setPromoPremiumOnly(e.target.checked)} /></label>
             </div>
             <div className="admin-form-actions"><button className="admin-primary" type="submit" disabled={promoSaving}>{promoSaving ? 'СОЗДАНИЕ...' : 'СОЗДАТЬ ПРОМОКОД'}</button></div>
           </form>
           {promoCodes.length === 0 ? <p className="admin-muted">Промокодов пока нет. Создай первый выше.</p> : <div className="admin-product-list">
             {promoCodes.map(promo => <article className="admin-product-row" key={promo.id}>
               <div className="admin-product-data">
-                <span>{promo.active ? 'АКТИВЕН' : 'ОТКЛЮЧЁН'} · {promo.discount_type === 'percent' ? 'ПРОЦЕНТНАЯ СКИДКА' : 'СКИДКА В РУБЛЯХ'}</span>
+                <span>{promo.active ? 'АКТИВЕН' : 'ОТКЛЮЧЁН'} · {promo.premium_only ? 'ALASKA VIP' : 'ДЛЯ ВСЕХ'} · {promo.discount_type === 'percent' ? 'ПРОЦЕНТНАЯ СКИДКА' : 'СКИДКА В РУБЛЯХ'}</span>
                 <h3>{promo.code}</h3>
                 <strong>{promo.discount_type === 'percent' ? `${promo.discount_value}%` : money(Number(promo.discount_value))}</strong>
                 <span>Использовано: {promo.usage_count}{promo.max_uses ? ` / ${promo.max_uses}` : ' · без лимита'} · Минимум: {money(Number(promo.min_order || 0))}</span>
@@ -587,6 +621,22 @@ export default function AdminPanel() {
                       <span>Активных: <b>{activeOrders.length}</b></span>
                       <span>Последний заказ: <b>{new Date(customer.lastOrderAt).toLocaleDateString('ru-RU')}</b></span>
                     </div>
+                    {customer.user_id ? (() => {
+                      const profile = customerProfiles[customer.user_id] || { note: '', discount_percent: 0, is_blocked: false, premium_until: '', premium_cashback_percent: 5, weekly_discount_percent: 10 }
+                      const update = (key: string, value: any) => setCustomerProfiles(current => ({ ...current, [customer.user_id]: { ...profile, [key]: value } }))
+                      return <div className="admin-customer-controls">
+                        <span className="admin-kicker">CRM / ALASKA VIP</span>
+                        <label>Заметка администратора<textarea value={profile.note || ''} maxLength={1000} onChange={e => update('note', e.target.value)} placeholder="Заметка о клиенте..." /></label>
+                        <div className="admin-customer-control-grid">
+                          <label>Индивидуальная скидка, %<input type="number" min="0" max="100" value={profile.discount_percent ?? 0} onChange={e => update('discount_percent', e.target.value)} /></label>
+                          <label>Premium действует до<input type="datetime-local" value={profile.premium_until ? new Date(profile.premium_until).toISOString().slice(0,16) : ''} onChange={e => update('premium_until', e.target.value)} /></label>
+                          <label>Кешбэк Premium, %<input type="number" min="0" max="100" step="0.5" value={profile.premium_cashback_percent ?? 5} onChange={e => update('premium_cashback_percent', e.target.value)} /></label>
+                          <label>Еженедельная скидка, %<input type="number" min="0" max="100" step="0.5" value={profile.weekly_discount_percent ?? 10} onChange={e => update('weekly_discount_percent', e.target.value)} /></label>
+                        </div>
+                        <label className="admin-customer-block"><input type="checkbox" checked={Boolean(profile.is_blocked)} onChange={e => update('is_blocked', e.target.checked)} /> Пометить аккаунт как заблокированный</label>
+                        <button className="admin-quiet" type="button" onClick={() => void saveCustomerProfile(customer.user_id, profile)}>СОХРАНИТЬ CRM / VIP</button>
+                      </div>
+                    })() : <p className="admin-muted">Клиент не вошёл в аккаунт — персональные настройки доступны после привязки заказа к аккаунту.</p>}
                     <details className="admin-customer-history">
                       <summary>ИСТОРИЯ ЗАКАЗОВ ({customer.orders.length})</summary>
                       {customer.orders.map((order: any) => (
