@@ -69,6 +69,8 @@ export default function AdminPanel() {
   const [promoExpires, setPromoExpires] = useState('')
   const [promoSaving, setPromoSaving] = useState(false)
   const [promoPremiumOnly, setPromoPremiumOnly] = useState(false)
+  const [restockRequests, setRestockRequests] = useState<any[]>([])
+  const [restockLoading, setRestockLoading] = useState(false)
 
   const isAdmin = userId === ADMIN_UID
   const nonCancelledOrders = orders.filter(order => order.status !== 'Отменён')
@@ -235,6 +237,7 @@ export default function AdminPanel() {
       void loadOrders()
       void loadPromoCodes()
       void loadCustomerProfiles()
+      void loadRestockRequests()
     }
   }, [isAdmin])
 
@@ -259,6 +262,20 @@ export default function AdminPanel() {
     if (!error) setOrders(data ?? [])
     else setMessage('Ошибка загрузки заказов: ' + error.message)
     setOrdersLoading(false)
+  }
+
+  const loadRestockRequests = async () => {
+    setRestockLoading(true)
+    const { data, error } = await supabase.from('restock_requests').select('*').order('created_at', { ascending: false })
+    if (error) setMessage('Ошибка загрузки заявок на поступление: ' + error.message)
+    else setRestockRequests(data ?? [])
+    setRestockLoading(false)
+  }
+
+  const updateRestockStatus = async (request: any, status: string) => {
+    const { error } = await supabase.from('restock_requests').update({ status, updated_at: new Date().toISOString() }).eq('id', request.id)
+    if (error) setMessage('Не удалось обновить заявку: ' + error.message)
+    else { setRestockRequests(current => current.map(item => item.id === request.id ? { ...item, status } : item)); setMessage('Статус заявки обновлён.') }
   }
 
   const loadCustomerProfiles = async () => {
@@ -567,6 +584,7 @@ export default function AdminPanel() {
           <a href="#admin-overview">ОБЗОР</a>
           <a href="#admin-product-form">ТОВАРЫ</a>
           <a href="#admin-promos">ПРОМОКОДЫ <span>{promoCodes.length}</span></a>
+          <a href="#admin-restock">ПОСТУПЛЕНИЯ <span>{restockRequests.filter(item => item.status === 'waiting').length}</span></a>
           <a href="#admin-orders">ЗАКАЗЫ <span>{orders.length}</span></a>
           <a href="#admin-customers">КЛИЕНТЫ <span>{customers.length}</span></a>
           <a href="#admin-reviews">ОТЗЫВЫ</a>
@@ -692,6 +710,10 @@ export default function AdminPanel() {
               </div>
             </article>)}
           </div>}
+        </section>
+        <section id="admin-restock" className="admin-list-section">
+          <div className="admin-list-heading"><div><span className="admin-kicker">RESTOCK NOTIFICATIONS</span><h2>ЗАЯВКИ НА ПОСТУПЛЕНИЕ ({restockRequests.length})</h2></div><button className="admin-quiet" type="button" onClick={loadRestockRequests} disabled={restockLoading}>{restockLoading ? 'ЗАГРУЗКА...' : 'ОБНОВИТЬ'}</button></div>
+          {restockLoading ? <p className="admin-muted">ЗАГРУЗКА ЗАЯВОК...</p> : restockRequests.length === 0 ? <p className="admin-muted">Заявок пока нет.</p> : <div className="admin-product-list">{restockRequests.map(request => <article className="admin-product-row" key={request.id}><div className="admin-product-data"><span>{request.status === 'waiting' ? 'ОЖИДАЕТ' : request.status === 'contacted' ? 'КЛИЕНТУ СООБЩИЛИ' : request.status === 'fulfilled' ? 'ПОСТУПИЛО' : 'ЗАКРЫТА'} · {new Date(request.created_at).toLocaleDateString('ru-RU')}</span><h3>{request.product_name}</h3><strong>{request.size} · {request.color}</strong><span>{request.email || 'Email не указан'}</span></div><div className="admin-row-actions"><button className="admin-quiet" type="button" onClick={() => updateRestockStatus(request, request.status === 'waiting' ? 'contacted' : 'waiting')}>{request.status === 'waiting' ? 'СВЯЗАЛИСЬ' : 'В ОЖИДАНИЕ'}</button><button className="admin-quiet" type="button" onClick={() => updateRestockStatus(request, 'fulfilled')}>ПОСТУПИЛО</button></div></article>)}</div>}
         </section>
         <section id="admin-orders" className="admin-list-section admin-orders-section">
           <div className="admin-list-heading">
