@@ -109,6 +109,50 @@ export default function AdminPanel() {
     return matchesQuery && matchesStatus
   })
 
+  const exportOrdersCsv = () => {
+    const cell = (value: unknown) => {
+      let text = String(value ?? '')
+      if (/^[=+@\\-]/.test(text)) text = "'" + text
+      return '"' + text.replace(/"/g, '""') + '"'
+    }
+    const header = [
+      'Номер заказа', 'Дата', 'Клиент', 'Телефон', 'Город', 'Адрес',
+      'Доставка', 'Товары', 'Сумма, RUB', 'Статус заказа',
+      'Статус доставки', 'Трек-номер', 'Ссылка отслеживания', 'Комментарий',
+    ]
+    const rows = filteredOrders.map(order => {
+      const items = (Array.isArray(order.items) ? order.items : []).map((item: any) =>
+        [item.name, item.size, item.color, 'x' + item.quantity, money(Number(item.line_total || 0))].filter(Boolean).join(' / ')
+      ).join(' | ')
+      return [
+        order.order_number,
+        new Date(order.created_at).toLocaleString('ru-RU'),
+        order.customer_name,
+        order.phone,
+        order.city,
+        order.address,
+        order.delivery_method,
+        items,
+        Number(order.total || 0),
+        order.status,
+        order.delivery_status,
+        order.tracking_number,
+        order.tracking_url,
+        order.comment,
+      ]
+    })
+    const csv = '\\uFEFF' + [header, ...rows].map(row => row.map(cell).join(';')).join('\\r\\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `alaska-orders-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   useEffect(() => {
     let alive = true
     supabase.auth.getSession().then(({ data }) => {
@@ -539,7 +583,10 @@ export default function AdminPanel() {
         <section id="admin-orders" className="admin-list-section admin-orders-section">
           <div className="admin-list-heading">
             <div><span className="admin-kicker">CUSTOMER REQUESTS</span><h2>ЗАКАЗЫ ({orders.length})</h2></div>
-            <button className="admin-quiet" onClick={loadOrders} disabled={ordersLoading}>{ordersLoading ? 'ЗАГРУЗКА...' : 'ОБНОВИТЬ'}</button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <button className="admin-quiet" type="button" onClick={exportOrdersCsv} disabled={filteredOrders.length === 0}>СКАЧАТЬ CSV ({filteredOrders.length})</button>
+              <button className="admin-quiet" type="button" onClick={loadOrders} disabled={ordersLoading}>{ordersLoading ? 'ЗАГРУЗКА...' : 'ОБНОВИТЬ'}</button>
+            </div>
           </div>
           <div className="admin-order-filters">
             <input aria-label="Поиск заказов" value={orderSearch} onChange={event => setOrderSearch(event.target.value)} placeholder="Поиск по номеру, имени, телефону или городу" />
