@@ -280,11 +280,15 @@ function Storefront() {
   const subtotal = cartProducts.reduce(
     (sum, item) => sum + item.product.price * item.quantity, 0,
   )
-  const discount = promoApplied
+  const promoDiscount = promoApplied
     ? promoApplied.discount_type === 'percent'
       ? Math.min(subtotal, Math.round(subtotal * Number(promoApplied.discount_value) / 100))
       : Math.min(subtotal, Number(promoApplied.discount_value))
     : 0
+  const personalDiscount = !promoApplied && accountUser
+    ? Math.min(subtotal, Math.round(subtotal * Number(customerProfile?.discount_percent || 0) / 100))
+    : 0
+  const discount = Math.max(promoDiscount, personalDiscount)
   const total = Math.max(0, subtotal - discount)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -694,7 +698,7 @@ function Storefront() {
                 {loyaltyPoints !== null && <div className="loyalty-summary"><span>БОНУСНЫЙ СЧЁТ</span><strong>{loyaltyPoints.toLocaleString('ru-RU')} БАЛЛОВ</strong><small>Текущий бонусный баланс.</small></div>}
                 <div className={isPremium ? 'vip-account-card active' : 'vip-account-card'}>
                   <span>ALASKA VIP MEMBERSHIP</span>
-                  <strong>{isPremium ? 'PREMIUM АКТИВЕН' : 'СТАНЬ УЧАСТНИКОМ VIP'}</strong>
+                  <strong>{customerProfile?.is_blocked ? 'АККАУНТ ОГРАНИЧЕН' : isPremium ? 'PREMIUM АКТИВЕН' : 'СТАНЬ УЧАСТНИКОМ VIP'}</strong>
                   {isPremium ? <><small>Доступ до: {new Date(customerProfile.premium_until).toLocaleDateString('ru-RU')}</small><small>Повышенный кешбэк: {Number(customerProfile.premium_cashback_percent || 5)}% · Еженедельная скидка: {Number(customerProfile.weekly_discount_percent || 10)}%</small><small>Открыт ранний доступ к закрытым товарам и VIP-промокодам.</small></> : <small>Ранний доступ к новинкам, повышенный кешбэк и закрытые еженедельные скидки. Активация после оформления подписки.</small>}
                 </div>
                 <form className="account-profile-form" onSubmit={async event => { event.preventDefault(); setProfileSaving(true); setProfileMessage(''); const { error } = await supabase.auth.updateUser({ data: { full_name: profileName.trim(), phone: profilePhone.trim() } }); setProfileSaving(false); setProfileMessage(error ? 'Не удалось сохранить данные: ' + error.message : 'Данные профиля сохранены.'); }}>
@@ -886,6 +890,7 @@ function Storefront() {
               <form className="checkout-form" onSubmit={async event => {
                 event.preventDefault()
                 if (!cartProducts.length || orderSubmitting) return
+                if (accountUser && customerProfile?.is_blocked) { setOrderError('Оформление заказов для этого аккаунта ограничено. Обратись в поддержку магазина.'); return }
                 setOrderSubmitting(true)
                 setOrderError('')
                 const orderNumber = 'AL-' + Date.now().toString().slice(-8)
