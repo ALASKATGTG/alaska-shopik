@@ -60,6 +60,11 @@ export default function AdminPanel() {
   const [promoSaving, setPromoSaving] = useState(false)
 
   const isAdmin = userId === ADMIN_UID
+  const nonCancelledOrders = orders.filter(order => order.status !== 'Отменён')
+  const completedOrders = orders.filter(order => order.status === 'Завершён')
+  const revenue = completedOrders.reduce((sum, order) => sum + Number(order.total || 0), 0)
+  const averageOrder = completedOrders.length ? revenue / completedOrders.length : 0
+  const newOrdersCount = orders.filter(order => order.status === 'Новый').length
 
   useEffect(() => {
     let alive = true
@@ -352,6 +357,13 @@ export default function AdminPanel() {
           </div>
           <div className="admin-total"><strong>{products.length.toString().padStart(2, '0')}</strong><span>ТОВАРОВ</span></div>
         </div>
+
+        <section className="admin-dashboard-stats" aria-label="Статистика магазина">
+          <article><span>ВЫРУЧКА</span><strong>{money(revenue)}</strong><small>По завершённым заказам</small></article>
+          <article><span>ВСЕ ЗАКАЗЫ</span><strong>{orders.length}</strong><small>{nonCancelledOrders.length} без отменённых</small></article>
+          <article><span>НОВЫЕ</span><strong>{newOrdersCount}</strong><small>Ожидают обработки</small></article>
+          <article><span>СРЕДНИЙ ЧЕК</span><strong>{money(averageOrder)}</strong><small>По завершённым заказам</small></article>
+        </section>
 
         <nav className="admin-section-nav" aria-label="Разделы панели">
           <a href="#admin-product-form">ТОВАРЫ</a>
