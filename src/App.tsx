@@ -22,6 +22,8 @@ type Product = {
   colors: string[]
   createdAt?: string
   premiumOnly?: boolean
+  stockTracking?: boolean
+  stock?: Record<string, number>
 }
 
 type CartItem = {
@@ -242,6 +244,8 @@ function Storefront() {
         colors: Array.isArray(row.colors) && row.colors.length ? row.colors : ['Универсальный'],
         createdAt: row.created_at || undefined,
         premiumOnly: Boolean(row.premium_only),
+        stockTracking: Boolean(row.stock_tracking),
+        stock: row.stock && typeof row.stock === 'object' ? row.stock : {},
       }))
       setProducts(mapped)
       setProductsLoading(false)
@@ -271,6 +275,8 @@ function Storefront() {
   }), [filteredProducts, sortOrder])
 
   const featuredProducts = products.filter(product => !product.premiumOnly || isPremium).slice(0, 4)
+
+  const stockFor = (product: Product, size: string, color: string) => product.stockTracking ? Math.max(0, Number(product.stock?.[size + '|||' + color] ?? 0)) : null
 
   const cartProducts = cart.flatMap(item => {
     const product = products.find(product => product.id === item.productId)
@@ -347,6 +353,9 @@ function Storefront() {
     if (!selectedProduct) return
     if (selectedProduct.premiumOnly && !isPremium) { setAddedMessage(false); setAccountMessage('Этот товар доступен только участникам ALASKA VIP.'); setAccountOpen(true); setSelectedProduct(null); return }
 
+    const available = stockFor(selectedProduct, selectedSize, selectedColor)
+    const existingQuantity = cart.find(item => item.productId === selectedProduct.id && item.size === selectedSize && item.color === selectedColor)?.quantity || 0
+    if (available !== null && existingQuantity >= available) { setAddedMessage(false); return }
     const key = `${selectedProduct.id}-${selectedSize}-${selectedColor}`
 
     updateCart(current => {
@@ -371,11 +380,12 @@ function Storefront() {
   }
 
   const changeQuantity = (key: string, amount: number) => {
-    updateCart(current => current
-      .map(item => item.key === key
-        ? { ...item, quantity: item.quantity + amount }
-        : item)
-      .filter(item => item.quantity > 0))
+    updateCart(current => current.map(item => {
+      if (item.key !== key) return item
+      const product = products.find(entry => entry.id === item.productId)
+      const available = product ? stockFor(product, item.size, item.color) : null
+      return { ...item, quantity: available === null ? item.quantity + amount : Math.min(item.quantity + amount, available) }
+    }).filter(item => item.quantity > 0))
   }
 
   const removeFromCart = (key: string) => {
@@ -802,6 +812,7 @@ function Storefront() {
                           : 'option-button'
                       }
                       onClick={() => setSelectedSize(size)}
+                      disabled={selectedProduct.stockTracking && selectedProduct.colors.every(color => stockFor(selectedProduct, size, color) === 0)}
                     >
                       {size}
                     </button>
@@ -822,6 +833,7 @@ function Storefront() {
                           : 'option-button'
                       }
                       onClick={() => setSelectedColor(color)}
+                      disabled={selectedProduct.stockTracking && stockFor(selectedProduct, selectedSize, color) === 0}
                     >
                       {color}
                     </button>
@@ -829,7 +841,8 @@ function Storefront() {
                 </div>
               </div>
 
-              <button className="primary-button modal-add" onClick={addToCart}>
+              {selectedProduct.stockTracking && <p className="stock-availability">{(stockFor(selectedProduct, selectedSize, selectedColor) || 0) > 0 ? 'В наличии: ' + stockFor(selectedProduct, selectedSize, selectedColor) + ' шт.' : 'Нет в наличии'}</p>}
+              <button className="primary-button modal-add" onClick={addToCart} disabled={selectedProduct.stockTracking && (stockFor(selectedProduct, selectedSize, selectedColor) || 0) <= (cart.find(item => item.productId === selectedProduct.id && item.size === selectedSize && item.color === selectedColor)?.quantity || 0)}>
                 {addedMessage ? (
                   <>ДОБАВЛЕНО <Check size={17} /></>
                 ) : (
@@ -991,6 +1004,7 @@ function Storefront() {
 
                         <p>
                           Размер: {item.size} · Цвет: {item.color}
+                          {item.product.stockTracking && <span className="stock-cart-note"> · Остаток: {stockFor(item.product, item.size, item.color)}</span>}
                         </p>
 
                         <strong>
