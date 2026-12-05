@@ -21,6 +21,7 @@ type Product = {
   sizes: string[]
   colors: string[]
   createdAt?: string
+  premiumOnly?: boolean
 }
 
 type CartItem = {
@@ -88,6 +89,8 @@ function Storefront() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileMessage, setProfileMessage] = useState('')
   const [loyaltyPoints, setLoyaltyPoints] = useState<number | null>(null)
+  const [customerProfile, setCustomerProfile] = useState<any>(null)
+  const isPremium = Boolean(customerProfile?.premium_until && new Date(customerProfile.premium_until).getTime() > Date.now() && !customerProfile?.is_blocked)
   const accountOrdersRef = useRef<any[]>([])
 
   useEffect(() => {
@@ -107,10 +110,14 @@ function Storefront() {
     setProfilePhone(accountUser?.user_metadata?.phone || '')
     setProfileMessage('')
     setLoyaltyPoints(null)
+    setCustomerProfile(null)
     if (!accountUser?.id) return
     let alive = true
     supabase.from('customer_loyalty').select('points').eq('user_id', accountUser.id).maybeSingle().then(({ data, error }) => {
       if (alive && !error) setLoyaltyPoints(Number(data?.points ?? 0))
+    })
+    supabase.from('customer_profiles').select('premium_until, premium_cashback_percent, weekly_discount_percent, discount_percent, is_blocked').eq('user_id', accountUser.id).maybeSingle().then(({ data, error }) => {
+      if (alive && !error) setCustomerProfile(data ?? null)
     })
     return () => { alive = false }
   }, [accountUser?.id])
@@ -234,6 +241,7 @@ function Storefront() {
         sizes: Array.isArray(row.sizes) && row.sizes.length ? row.sizes : ['ONE SIZE'],
         colors: Array.isArray(row.colors) && row.colors.length ? row.colors : ['Универсальный'],
         createdAt: row.created_at || undefined,
+        premiumOnly: Boolean(row.premium_only),
       }))
       setProducts(mapped)
       setProductsLoading(false)
@@ -248,11 +256,12 @@ function Storefront() {
   }, [favorites])
 
   const filteredProducts = useMemo(() => products.filter(product => {
+    if (product.premiumOnly && !isPremium) return false
     const matchesCategory = category === 'Все' || product.category.trim().toLocaleLowerCase('ru') === category.trim().toLocaleLowerCase('ru')
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase())
     const matchesFavorites = !showFavorites || favorites.includes(product.id)
     return matchesCategory && matchesSearch && matchesFavorites
-  }), [products, category, search, showFavorites, favorites])
+  }), [products, category, search, showFavorites, favorites, isPremium])
 
   const sortedProducts = useMemo(() => [...filteredProducts].sort((a, b) => {
     if (sortOrder === 'price-asc') return a.price - b.price
@@ -261,11 +270,11 @@ function Storefront() {
     return (b.createdAt || '').localeCompare(a.createdAt || '')
   }), [filteredProducts, sortOrder])
 
-  const featuredProducts = products.slice(0, 4)
+  const featuredProducts = products.filter(product => !product.premiumOnly || isPremium).slice(0, 4)
 
   const cartProducts = cart.flatMap(item => {
     const product = products.find(product => product.id === item.productId)
-    return product ? [{ ...item, product }] : []
+    return product && (!product.premiumOnly || isPremium) ? [{ ...item, product }] : []
   })
 
   const subtotal = cartProducts.reduce(
@@ -290,10 +299,11 @@ function Storefront() {
     setPromoLoading(true)
     setPromoMessage('')
     const { data, error } = await supabase.from('promo_codes')
-      .select('code, discount_type, discount_value, min_order, max_uses, usage_count, starts_at, expires_at, active')
+      .select('code, discount_type, discount_value, min_order, max_uses, usage_count, starts_at, expires_at, active, premium_only')
       .eq('code', code).eq('active', true).maybeSingle()
     setPromoLoading(false)
     if (error || !data) { setPromoApplied(null); setPromoMessage('Промокод не найден или отключён.'); return }
+    if (data.premium_only && !isPremium) { setPromoApplied(null); setPromoMessage('Этот промокод доступен только участникам ALASKA VIP.'); return }
     if (data.starts_at && new Date(data.starts_at).getTime() > Date.now()) {
       setPromoApplied(null); setPromoMessage('Промокод ещё не начал действовать.'); return
     }
@@ -331,6 +341,7 @@ function Storefront() {
 
   const addToCart = () => {
     if (!selectedProduct) return
+    if (selectedProduct.premiumOnly && !isPremium) { setAddedMessage(false); setAccountMessage('Этот товар доступен только участникам ALASKA VIP.'); setAccountOpen(true); setSelectedProduct(null); return }
 
     const key = `${selectedProduct.id}-${selectedSize}-${selectedColor}`
 
@@ -535,8 +546,8 @@ function Storefront() {
               <div className="product-image">
                 <img src={product.image} alt={product.name} />
 
-                {product.tag && (
-                  <span className="product-tag">{product.tag}</span>
+                {(product.tag || product.premiumOnly) && (
+                  <span className="product-tag">{product.premiumOnly ? 'ALASKA VIP' : product.tag}</span>
                 )}
 
                 <button
@@ -680,7 +691,12 @@ function Storefront() {
               <>
                 <h2>ЛИЧНЫЙ КАБИНЕТ.</h2>
                 <p>{accountUser.email}</p>
-                {loyaltyPoints !== null && <div className="loyalty-summary"><span>БОНУСНЫЙ СЧЁТ</span><strong>{loyaltyPoints.toLocaleString('ru-RU')} БАЛЛОВ</strong><small>Начисление 1% после завершения заказа.</small></div>}
+                {loyaltyPoints !== null && <div className="loyalty-summary"><span>БОНУСНЫЙ СЧЁТ</span><strong>{loyaltyPoints.toLocaleString('ru-RU')} БАЛЛОВ</strong><small>Текущий бонусный баланс.</small></div>}
+                <div className={isPremium ? 'vip-account-card active' : 'vip-account-card'}>
+                  <span>ALASKA VIP MEMBERSHIP</span>
+                  <strong>{isPremium ? 'PREMIUM АКТИВЕН' : 'СТАНЬ УЧАСТНИКОМ VIP'}</strong>
+                  {isPremium ? <><small>Доступ до: {new Date(customerProfile.premium_until).toLocaleDateString('ru-RU')}</small><small>Повышенный кешбэк: {Number(customerProfile.premium_cashback_percent || 5)}% · Еженедельная скидка: {Number(customerProfile.weekly_discount_percent || 10)}%</small><small>Открыт ранний доступ к закрытым товарам и VIP-промокодам.</small></> : <small>Ранний доступ к новинкам, повышенный кешбэк и закрытые еженедельные скидки. Активация после оформления подписки.</small>}
+                </div>
                 <form className="account-profile-form" onSubmit={async event => { event.preventDefault(); setProfileSaving(true); setProfileMessage(''); const { error } = await supabase.auth.updateUser({ data: { full_name: profileName.trim(), phone: profilePhone.trim() } }); setProfileSaving(false); setProfileMessage(error ? 'Не удалось сохранить данные: ' + error.message : 'Данные профиля сохранены.'); }}>
                   <strong>МОИ ДАННЫЕ</strong>
                   <label>Имя и фамилия<input value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={100} autoComplete="name" /></label>
