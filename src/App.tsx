@@ -107,8 +107,8 @@ function Storefront() {
     setLoyaltyPoints(null)
     if (!accountUser?.id) return
     let alive = true
-    supabase.from('customer_loyalty').select('points').eq('user_id', accountUser.id).maybeSingle().then(({ data }) => {
-      if (alive && data) setLoyaltyPoints(Number(data.points) || 0)
+    supabase.from('customer_loyalty').select('points').eq('user_id', accountUser.id).maybeSingle().then(({ data, error }) => {
+      if (alive && !error) setLoyaltyPoints(Number(data?.points ?? 0))
     })
     return () => { alive = false }
   }, [accountUser?.id])
@@ -728,9 +728,7 @@ function Storefront() {
 
               <h2>{selectedProduct.name}</h2>
 
-              <strong className="modal-price">
-                {money(selectedProduct.price)}
-              </strong>
+              <div className="modal-price-row"><strong className="modal-price">{money(selectedProduct.price)}</strong>{selectedProduct.oldPrice && <del className="modal-old-price">{money(selectedProduct.oldPrice)}</del>}{selectedProduct.tag && <span className="product-tag">{selectedProduct.tag}</span>}</div>
 
               <p className="modal-description">
                 {selectedProduct.description}
