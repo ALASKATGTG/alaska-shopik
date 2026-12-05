@@ -838,7 +838,7 @@ function Storefront() {
                           : 'option-button'
                       }
                       onClick={() => setSelectedSize(size)}
-                      disabled={selectedProduct.stockTracking && selectedProduct.colors.every(color => stockFor(selectedProduct, size, color) === 0)}
+                      
                     >
                       {size}
                     </button>
@@ -859,7 +859,7 @@ function Storefront() {
                           : 'option-button'
                       }
                       onClick={() => setSelectedColor(color)}
-                      disabled={selectedProduct.stockTracking && stockFor(selectedProduct, selectedSize, color) === 0}
+                      
                     >
                       {color}
                     </button>
@@ -986,7 +986,7 @@ function Storefront() {
                   <span>{cartCount} товара(ов){promoApplied ? ` · ${promoApplied.code}` : ''}</span>
                   <strong>{money(total)}</strong>
                 </div>
-                {discount > 0 && <p className="promo-checkout-note">Скидка по промокоду: −{money(discount)}</p>}
+                {discount > 0 && <p className="promo-checkout-note">{birthdayDiscount > 0 && birthdayDiscount === discount ? 'Подарок ко дню рождения' : promoApplied ? 'Скидка по промокоду' : 'Персональная скидка'}: −{money(discount)}</p>}
                 <label>Имя и фамилия<input value={customer.name} onChange={e => setCustomer({...customer, name:e.target.value})} autoComplete="name" required maxLength={100} placeholder="Как к вам обращаться?" /></label>
                 <label>Телефон<input value={customer.phone} onChange={e => setCustomer({...customer, phone:e.target.value})} autoComplete="tel" required maxLength={30} placeholder="+7 900 000-00-00" /></label>
                 <label>Город<input value={customer.city} onChange={e => setCustomer({...customer, city:e.target.value})} autoComplete="address-level2" required maxLength={100} placeholder="Город доставки" /></label>
