@@ -39,6 +39,8 @@ function Storefront() {
   const [search, setSearch] = useState('')
   const [sortOrder, setSortOrder] = useState<'newest' | 'price-asc' | 'price-desc' | 'name'>('newest')
   const [products, setProducts] = useState<Product[]>([])
+  const [productsLoading, setProductsLoading] = useState(true)
+  const [productsError, setProductsError] = useState('')
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       const saved = window.localStorage.getItem('alaska-store-favorites')
@@ -197,19 +199,31 @@ function Storefront() {
   }, [])
 
   useEffect(() => {
-    let active = true
+    let mounted = true
     const loadProducts = async () => {
+      setProductsLoading(true)
+      setProductsError('')
       const { data, error } = await supabase
         .from('products')
         .select('*')
-        .eq('active', true)
         .order('created_at', { ascending: false })
-      if (!active || error || !data || data.length === 0) return
-      const mapped: Product[] = data.map((row: any) => ({
+
+      if (!mounted) return
+      if (error) {
+        console.error('ALASKA catalog load failed:', error)
+        setProductsError('Не удалось загрузить товары. Обнови страницу чуть позже.')
+        setProducts([])
+        setProductsLoading(false)
+        return
+      }
+
+      // Older product rows may have active = NULL; hide only explicit false values.
+      const visibleRows = (data ?? []).filter((row: any) => row.active !== false)
+      const mapped: Product[] = visibleRows.map((row: any) => ({
         id: String(row.id),
-        name: row.name,
-        category: row.category,
-        price: Number(row.price),
+        name: row.name || 'Товар ALASKA',
+        category: String(row.category || '').trim(),
+        price: Number(row.price || 0),
         oldPrice: row.old_price == null ? undefined : Number(row.old_price),
         image: row.image || '',
         tag: row.tag || undefined,
@@ -219,9 +233,10 @@ function Storefront() {
         createdAt: row.created_at || undefined,
       }))
       setProducts(mapped)
+      setProductsLoading(false)
     }
     void loadProducts()
-    return () => { active = false }
+    return () => { mounted = false }
   }, [])
 
   useEffect(() => {
@@ -230,7 +245,7 @@ function Storefront() {
   }, [favorites])
 
   const filteredProducts = useMemo(() => products.filter(product => {
-    const matchesCategory = category === 'Все' || product.category === category
+    const matchesCategory = category === 'Все' || product.category.trim().toLocaleLowerCase('ru') === category.trim().toLocaleLowerCase('ru')
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase())
     const matchesFavorites = !showFavorites || favorites.includes(product.id)
     return matchesCategory && matchesSearch && matchesFavorites
@@ -484,7 +499,9 @@ function Storefront() {
           <label className="catalog-sort"><SlidersHorizontal size={15} /><span>СОРТИРОВКА</span><select value={sortOrder} onChange={event => setSortOrder(event.target.value as typeof sortOrder)}><option value="newest">Сначала новые</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option><option value="name">По названию</option></select></label>
         </div>
 
-        <div className="product-grid">
+        {productsError && <p className="empty-state" role="alert">{productsError}</p>}
+        {productsLoading && <p className="empty-state">ЗАГРУЖАЕМ ТОВАРЫ...</p>}
+        <div className="product-grid" style={{ display: productsLoading || productsError ? 'none' : undefined }}>
           {sortedProducts.map(product => (
             <article
               className="product-card"
@@ -551,7 +568,7 @@ function Storefront() {
           ))}
         </div>
 
-        {filteredProducts.length === 0 && (
+        {!productsLoading && !productsError && filteredProducts.length === 0 && (
           <div className="empty-state">
             <h3>NOT FOUND.</h3>
             <p>По вашему запросу ничего не найдено.</p>
