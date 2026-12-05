@@ -116,7 +116,7 @@ begin
 
   select exists (
     select 1
-    from jsonb_array_elements(coalesce(new.items, '[]'::jsonb)) item
+    from jsonb_array_elements(coalesce(new.items, '[]'::jsonb)) as items(item)
     join public.products p on p.id::text = item->>'product_id'
     where p.premium_only = true
   ) into needs_vip;
