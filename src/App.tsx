@@ -31,7 +31,7 @@ type CartItem = {
   quantity: number
 }
 
-const categories = ['Все', 'Футболки', 'Худи', 'Брюки', 'Верхняя одежда', 'Аксессуары']
+const categories = ['Футболки', 'Худи', 'Брюки', 'Верхняя одежда', 'Аксессуары']
 const money = (price: number) => new Intl.NumberFormat('ru-RU').format(price) + ' ₽'
 
 function Storefront() {
