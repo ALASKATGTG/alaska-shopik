@@ -113,6 +113,15 @@ function Storefront() {
     return () => { alive = false }
   }, [accountUser?.id])
 
+  useEffect(() => {
+    if (!accountUser) return
+    setCustomer(current => ({
+      ...current,
+      name: current.name || accountUser.user_metadata?.full_name || '',
+      phone: current.phone || accountUser.user_metadata?.phone || '',
+    }))
+  }, [accountUser?.id])
+
   const loadCustomerOrders = async (silent = false) => {
     if (!accountUser) return
     if (!silent) setAccountLoading(true)
@@ -620,6 +629,14 @@ function Storefront() {
         </div>
       </footer>
 
+
+      <nav className="mobile-bottom-nav" aria-label="Быстрая навигация">
+        <a href="#home">ГЛАВНАЯ</a>
+        <a href="#catalog">КАТАЛОГ</a>
+        <button type="button" onClick={() => { setShowFavorites(true); scrollToCatalog() }}>ИЗБРАННОЕ</button>
+        <button type="button" onClick={() => setCartOpen(true)}>КОРЗИНА <span>{cartCount}</span></button>
+        <button type="button" onClick={() => setAccountOpen(true)}>КАБИНЕТ</button>
+      </nav>
 
       {accountOpen && (
         <div className="product-modal-backdrop" onClick={() => setAccountOpen(false)}>
