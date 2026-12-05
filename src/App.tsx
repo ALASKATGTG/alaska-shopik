@@ -176,6 +176,13 @@ function Storefront() {
 
       accountOrdersRef.current = nextOrders
       setAccountOrders(nextOrders)
+      const [{ data: loyaltyData }, { data: historyData }] = await Promise.all([
+        supabase.from('customer_loyalty').select('points, lifetime_spend').eq('user_id', accountUser.id).maybeSingle(),
+        supabase.from('loyalty_transactions').select('id, points_change, description, created_at').eq('user_id', accountUser.id).order('created_at', { ascending: false }).limit(8),
+      ])
+      setLoyaltyPoints(Number(loyaltyData?.points ?? 0))
+      setLifetimeSpend(Number(loyaltyData?.lifetime_spend ?? 0))
+      setLoyaltyHistory(historyData ?? [])
     }
     if (!silent) setAccountLoading(false)
   }
@@ -308,7 +315,7 @@ function Storefront() {
   const discount = Math.max(promoDiscount, personalDiscount, birthdayDiscount)
   const loyaltyTier = lifetimeSpend >= 100000 ? 'GOLD' : lifetimeSpend >= 30000 ? 'SILVER' : 'START'
   const loyaltyNext = loyaltyTier === 'START' ? 30000 : loyaltyTier === 'SILVER' ? 100000 : null
-  const loyaltyProgress = loyaltyNext ? Math.min(100, lifetimeSpend / loyaltyNext * 100) : 100
+  const loyaltyProgress = loyaltyTier === 'START' ? Math.min(100, lifetimeSpend / 30000 * 100) : loyaltyTier === 'SILVER' ? Math.min(100, Math.max(0, lifetimeSpend - 30000) / 70000 * 100) : 100
   const total = Math.max(0, subtotal - discount)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
