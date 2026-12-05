@@ -377,7 +377,7 @@ export default function AdminPanel() {
           <div className="admin-total"><strong>{products.length.toString().padStart(2, '0')}</strong><span>ТОВАРОВ</span></div>
         </div>
 
-        <section className="admin-dashboard-stats" aria-label="Статистика магазина">
+        <section id="admin-overview" className="admin-dashboard-stats" aria-label="Статистика магазина">
           <article><span>ВЫРУЧКА</span><strong>{money(revenue)}</strong><small>По завершённым заказам</small></article>
           <article><span>ВСЕ ЗАКАЗЫ</span><strong>{orders.length}</strong><small>{nonCancelledOrders.length} без отменённых</small></article>
           <article><span>НОВЫЕ</span><strong>{newOrdersCount}</strong><small>Ожидают обработки</small></article>
