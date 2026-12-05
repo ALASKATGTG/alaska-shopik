@@ -2627,3 +2627,6 @@ input[type="radio"] {
 .admin-customer-block{display:flex!important;grid-template-columns:16px 1fr;align-items:center;gap:9px!important}
 .admin-customer-block input{width:16px;height:16px;accent-color:var(--green)}
 @media(max-width:600px){.admin-customer-controls{padding:12px}.admin-customer-control-grid{grid-template-columns:1fr}}
+
+.admin-field input[type="checkbox"]{width:18px!important;min-height:18px!important;accent-color:var(--green);justify-self:start}
+.admin-customer-controls input[type="checkbox"]{width:16px;min-height:16px}
