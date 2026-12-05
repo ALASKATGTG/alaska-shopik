@@ -20,6 +20,8 @@ type ProductRow = {
   colors: string[] | null
   active: boolean
   premium_only?: boolean
+  stock_tracking?: boolean
+  stock?: Record<string, number> | null
 }
 
 const emptyForm = {
@@ -33,6 +35,8 @@ const emptyForm = {
   colors: 'Чёрный, Серый',
   active: true,
   premium_only: false,
+  stock_tracking: false,
+  stock: {} as Record<string, number>,
   image: '',
 }
 
@@ -374,6 +378,8 @@ export default function AdminPanel() {
       colors: (product.colors ?? []).join(', '),
       active: product.active,
       premium_only: Boolean(product.premium_only),
+      stock_tracking: Boolean(product.stock_tracking),
+      stock: product.stock && typeof product.stock === 'object' ? product.stock : {},
       image: product.image ?? '',
     })
     setPhoto(null)
@@ -417,6 +423,8 @@ export default function AdminPanel() {
       colors: form.colors.split(',').map(value => value.trim()).filter(Boolean),
       active: form.active,
       premium_only: form.premium_only,
+      stock_tracking: form.stock_tracking,
+      stock: form.stock_tracking ? Object.fromEntries(form.sizes.split(',').map(value => value.trim()).filter(Boolean).flatMap(size => form.colors.split(',').map(value => value.trim()).filter(Boolean).map(color => { const key = size + '|||' + color; return [key, Math.max(0, Math.floor(Number(form.stock?.[key]) || 0))] }))) : {},
     }
 
     const result = editingId
@@ -562,6 +570,19 @@ export default function AdminPanel() {
             <label className="admin-field">Размеры<input value={form.sizes} onChange={e => setForm({ ...form, sizes: e.target.value })} placeholder="S, M, L, XL" /></label>
             <label className="admin-field">Цвета<input value={form.colors} onChange={e => setForm({ ...form, colors: e.target.value })} placeholder="Чёрный, Серый" /></label>
             <label className="admin-field admin-wide">ТОЛЬКО ДЛЯ ALASKA VIP <input type="checkbox" checked={form.premium_only} onChange={e => setForm({ ...form, premium_only: e.target.checked })} /></label>
+            <label className="admin-field admin-wide admin-stock-toggle"><input type="checkbox" checked={form.stock_tracking} onChange={e => setForm({ ...form, stock_tracking: e.target.checked })} /> Вести складские остатки для этого товара</label>
+            {form.stock_tracking && <div className="admin-field admin-wide">
+              <span className="admin-label">ОСТАТКИ ПО РАЗМЕРАМ И ЦВЕТАМ</span>
+              <div className="admin-stock-grid">
+                {form.sizes.split(',').map(value => value.trim()).filter(Boolean).flatMap(size => form.colors.split(',').map(value => value.trim()).filter(Boolean).map(color => {
+                  const key = size + '|||' + color
+                  return <label className="admin-stock-cell" key={key}>{size} · {color}
+                    <input type="number" min="0" step="1" value={form.stock?.[key] ?? 0} onChange={e => setForm(current => ({ ...current, stock: { ...(current.stock || {}), [key]: e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)) } }))} />
+                  </label>
+                }))}
+              </div>
+              <small className="admin-muted">Ноль означает «нет в наличии».</small>
+            </div>}
             <div className="admin-field admin-wide">
               <span className="admin-label">ФОТО ТОВАРА</span>
               <label className="admin-upload">
