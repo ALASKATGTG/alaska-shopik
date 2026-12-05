@@ -20,6 +20,7 @@ type Product = {
   description: string
   sizes: string[]
   colors: string[]
+  createdAt?: string
 }
 
 type CartItem = {
@@ -36,6 +37,7 @@ const money = (price: number) => new Intl.NumberFormat('ru-RU').format(price) + 
 function Storefront() {
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
+  const [sortOrder, setSortOrder] = useState<'newest' | 'price-asc' | 'price-desc' | 'name'>('newest')
   const [products, setProducts] = useState<Product[]>([])
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
@@ -79,6 +81,11 @@ function Storefront() {
   const [accountMessage, setAccountMessage] = useState('')
   const [accountLoading, setAccountLoading] = useState(false)
   const [accountStatusNotice, setAccountStatusNotice] = useState('')
+  const [profileName, setProfileName] = useState('')
+  const [profilePhone, setProfilePhone] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileMessage, setProfileMessage] = useState('')
+  const [loyaltyPoints, setLoyaltyPoints] = useState<number | null>(null)
   const accountOrdersRef = useRef<any[]>([])
 
   useEffect(() => {
@@ -92,6 +99,19 @@ function Storefront() {
     })
     return () => data.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    setProfileName(accountUser?.user_metadata?.full_name || '')
+    setProfilePhone(accountUser?.user_metadata?.phone || '')
+    setProfileMessage('')
+    setLoyaltyPoints(null)
+    if (!accountUser?.id) return
+    let alive = true
+    supabase.from('customer_loyalty').select('points').eq('user_id', accountUser.id).maybeSingle().then(({ data }) => {
+      if (alive && data) setLoyaltyPoints(Number(data.points) || 0)
+    })
+    return () => { alive = false }
+  }, [accountUser?.id])
 
   const loadCustomerOrders = async (silent = false) => {
     if (!accountUser) return
@@ -187,6 +207,7 @@ function Storefront() {
         description: row.description || '',
         sizes: Array.isArray(row.sizes) && row.sizes.length ? row.sizes : ['ONE SIZE'],
         colors: Array.isArray(row.colors) && row.colors.length ? row.colors : ['Универсальный'],
+        createdAt: row.created_at || undefined,
       }))
       setProducts(mapped)
     }
@@ -205,6 +226,15 @@ function Storefront() {
     const matchesFavorites = !showFavorites || favorites.includes(product.id)
     return matchesCategory && matchesSearch && matchesFavorites
   }), [category, search, showFavorites, favorites])
+
+  const sortedProducts = useMemo(() => [...filteredProducts].sort((a, b) => {
+    if (sortOrder === 'price-asc') return a.price - b.price
+    if (sortOrder === 'price-desc') return b.price - a.price
+    if (sortOrder === 'name') return a.name.localeCompare(b.name, 'ru')
+    return (b.createdAt || '').localeCompare(a.createdAt || '')
+  }), [filteredProducts, sortOrder])
+
+  const featuredProducts = products.slice(0, 4)
 
   const cartProducts = cart.flatMap(item => {
     const product = products.find(product => product.id === item.productId)
@@ -398,6 +428,18 @@ function Storefront() {
         </button>
       </section>
 
+      {featuredProducts.length > 0 && (
+        <section className="featured-section" aria-label="Рекомендуемые товары">
+          <div className="featured-heading"><div><span className="eyebrow">01 / ALASKA SELECTION</span><h2>ВЫБОР <span>ALASKA.</span></h2><p>Подборка товаров из актуального каталога.</p></div><button className="text-link-button" onClick={scrollToCatalog}>ВЕСЬ КАТАЛОГ <ArrowRight size={15} /></button></div>
+          <div className="featured-grid">
+            {featuredProducts.map(product => <button className="featured-card" key={product.id} onClick={() => openProduct(product)}>
+              <span className="featured-photo">{product.image ? <img src={product.image} alt={product.name} loading="lazy" /> : <span>ALASKA®</span>}</span>
+              <span className="featured-meta"><span>{product.category}</span><strong>{product.name}</strong><b>{money(product.price)}</b></span>
+            </button>)}
+          </div>
+        </section>
+      )}
+
       <section className="catalog-section" id="catalog">
         <div className="catalog-heading">
           <div>
@@ -430,13 +472,11 @@ function Storefront() {
             ))}
           </div>
 
-          <span className="filter-label">
-            <SlidersHorizontal size={15} /> FILTER / CATEGORY
-          </span>
+          <label className="catalog-sort"><SlidersHorizontal size={15} /><span>СОРТИРОВКА</span><select value={sortOrder} onChange={event => setSortOrder(event.target.value as typeof sortOrder)}><option value="newest">Сначала новые</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option><option value="name">По названию</option></select></label>
         </div>
 
         <div className="product-grid">
-          {filteredProducts.map(product => (
+          {sortedProducts.map(product => (
             <article
               className="product-card"
               key={product.id}
@@ -590,6 +630,14 @@ function Storefront() {
               <>
                 <h2>ЛИЧНЫЙ КАБИНЕТ.</h2>
                 <p>{accountUser.email}</p>
+                {loyaltyPoints !== null && <div className="loyalty-summary"><span>БОНУСНЫЙ СЧЁТ</span><strong>{loyaltyPoints.toLocaleString('ru-RU')} БАЛЛОВ</strong><small>Начисление 1% после завершения заказа.</small></div>}
+                <form className="account-profile-form" onSubmit={async event => { event.preventDefault(); setProfileSaving(true); setProfileMessage(''); const { error } = await supabase.auth.updateUser({ data: { full_name: profileName.trim(), phone: profilePhone.trim() } }); setProfileSaving(false); setProfileMessage(error ? 'Не удалось сохранить данные: ' + error.message : 'Данные профиля сохранены.'); }}>
+                  <strong>МОИ ДАННЫЕ</strong>
+                  <label>Имя и фамилия<input value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={100} autoComplete="name" /></label>
+                  <label>Телефон<input value={profilePhone} onChange={event => setProfilePhone(event.target.value)} maxLength={30} autoComplete="tel" /></label>
+                  {profileMessage && <small className="account-message">{profileMessage}</small>}
+                  <button className="primary-button" type="submit" disabled={profileSaving}>{profileSaving ? 'СОХРАНЕНИЕ...' : 'СОХРАНИТЬ ДАННЫЕ'}</button>
+                </form>
                 <div className="account-orders-heading"><strong>МОИ ЗАКАЗЫ</strong><button className="admin-quiet" onClick={() => void loadCustomerOrders()}>ОБНОВИТЬ</button></div>
                 {accountLoading ? <p>ЗАГРУЗКА ЗАКАЗОВ...</p> : accountOrders.length ? accountOrders.map(order => (
                   <article className="account-order" key={order.id}>
