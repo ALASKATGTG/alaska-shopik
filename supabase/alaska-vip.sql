@@ -87,6 +87,14 @@ begin
 end;
 $$;
 
+drop trigger if exists alaska_award_loyalty_points on public.orders;
+create trigger alaska_award_loyalty_points
+after update of status on public.orders
+for each row
+execute function public.award_alaska_loyalty_points();
+
+revoke all on function public.award_alaska_loyalty_points() from public, anon, authenticated;
+
 -- Server-side checks for VIP-only products, VIP-only promo codes and blocked accounts.
 create or replace function public.enforce_alaska_vip_order_access()
 returns trigger
@@ -143,3 +151,5 @@ drop trigger if exists alaska_vip_order_access on public.orders;
 create trigger alaska_vip_order_access
 before insert on public.orders
 for each row execute function public.enforce_alaska_vip_order_access();
+
+revoke all on function public.enforce_alaska_vip_order_access() from public, anon, authenticated;
