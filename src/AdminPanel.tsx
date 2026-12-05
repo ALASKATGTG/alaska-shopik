@@ -72,6 +72,35 @@ export default function AdminPanel() {
   const revenue = completedOrders.reduce((sum, order) => sum + Number(order.total || 0), 0)
   const averageOrder = completedOrders.length ? revenue / completedOrders.length : 0
   const newOrdersCount = orders.filter(order => order.status === 'Новый').length
+  const salesMonths = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date()
+    date.setDate(1)
+    date.setMonth(date.getMonth() - (5 - index))
+    const year = date.getFullYear()
+    const month = date.getMonth()
+    const total = completedOrders
+      .filter(order => {
+        const created = new Date(order.created_at)
+        return created.getFullYear() === year && created.getMonth() === month
+      })
+      .reduce((sum, order) => sum + Number(order.total || 0), 0)
+    return {
+      key: `${year}-${month}`,
+      label: date.toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '').toUpperCase(),
+      total,
+    }
+  })
+  const maxMonthlySales = Math.max(1, ...salesMonths.map(month => month.total))
+  const bestSellingProducts = Object.values(completedOrders.reduce((groups: Record<string, { name: string; quantity: number; revenue: number }>, order) => {
+    const items = Array.isArray(order.items) ? order.items : []
+    items.forEach((item: any) => {
+      const name = String(item.name || 'Товар')
+      if (!groups[name]) groups[name] = { name, quantity: 0, revenue: 0 }
+      groups[name].quantity += Math.max(0, Number(item.quantity) || 0)
+      groups[name].revenue += Number(item.line_total) || 0
+    })
+    return groups
+  }, {})).sort((left, right) => right.quantity - left.quantity).slice(0, 5)
   const todayKey = new Date().toLocaleDateString('ru-RU')
   const monthKey = new Date().getMonth()
   const yearKey = new Date().getFullYear()
@@ -479,6 +508,33 @@ export default function AdminPanel() {
           <article><span>СРЕДНИЙ ЧЕК</span><strong>{money(averageOrder)}</strong><small>По завершённым заказам</small></article>
           <article><span>ВЫРУЧКА СЕГОДНЯ</span><strong>{money(todayRevenue)}</strong><small>{todayOrders.length} заказ(ов) за сегодня</small></article>
           <article><span>ВЫРУЧКА ЗА МЕСЯЦ</span><strong>{money(monthRevenue)}</strong><small>{monthOrders.length} заказ(ов) в этом месяце</small></article>
+        </section>
+
+        <section className="admin-analytics" aria-label="Аналитика продаж">
+          <div className="admin-analytics-panel">
+            <div className="admin-list-heading"><div><span className="admin-kicker">SALES OVERVIEW</span><h2>ДИНАМИКА ПРОДАЖ</h2></div><span className="admin-analytics-caption">Завершённые заказы · ₽</span></div>
+            <div className="admin-sales-chart">
+              {salesMonths.map(month => (
+                <div className="admin-sales-column" key={month.key}>
+                  <strong>{month.total ? money(month.total) : '—'}</strong>
+                  <div className="admin-sales-track"><span style={{ height: `${month.total ? Math.max(5, month.total / maxMonthlySales * 100) : 0}%` }} /></div>
+                  <small>{month.label}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="admin-analytics-panel">
+            <div className="admin-list-heading"><div><span className="admin-kicker">TOP PRODUCTS</span><h2>ПОПУЛЯРНЫЕ ТОВАРЫ</h2></div></div>
+            {bestSellingProducts.length ? <div className="admin-top-products">
+              {bestSellingProducts.map((product, index) => (
+                <div className="admin-top-product" key={product.name}>
+                  <span className="admin-top-product-rank">{String(index + 1).padStart(2, '0')}</span>
+                  <div><strong>{product.name}</strong><small>{product.quantity} шт. продано</small></div>
+                  <b>{money(product.revenue)}</b>
+                </div>
+              ))}
+            </div> : <p className="admin-muted">Топ появится после завершения первых заказов.</p>}
+          </div>
         </section>
 
         <nav className="admin-section-nav" aria-label="Разделы панели">
