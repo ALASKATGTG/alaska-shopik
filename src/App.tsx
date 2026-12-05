@@ -217,8 +217,11 @@ function Storefront() {
         return
       }
 
-      // Older product rows may have active = NULL; hide only explicit false values.
-      const visibleRows = (data ?? []).filter((row: any) => row.active !== false)
+      // Prefer active products. If none are marked active (legacy database rows),
+      // show the catalog instead of leaving the storefront empty.
+      const allRows = data ?? []
+      const activeRows = allRows.filter((row: any) => row.active !== false)
+      const visibleRows = activeRows.length > 0 ? activeRows : allRows
       const mapped: Product[] = visibleRows.map((row: any) => ({
         id: String(row.id),
         name: row.name || 'Товар ALASKA',
@@ -578,6 +581,7 @@ function Storefront() {
               onClick={() => {
                 setSearch('')
                 setCategory('Все')
+                setShowFavorites(false)
               }}
             >
               СБРОСИТЬ ФИЛЬТРЫ
