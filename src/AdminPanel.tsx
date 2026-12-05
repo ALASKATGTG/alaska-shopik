@@ -179,8 +179,8 @@ export default function AdminPanel() {
       discount_percent: Math.max(0, Math.min(100, Number(values.discount_percent) || 0)),
       is_blocked: Boolean(values.is_blocked),
       premium_until: values.premium_until ? new Date(values.premium_until).toISOString() : null,
-      premium_cashback_percent: Math.max(0, Math.min(100, Number(values.premium_cashback_percent) || 5)),
-      weekly_discount_percent: Math.max(0, Math.min(100, Number(values.weekly_discount_percent) || 10)),
+      premium_cashback_percent: Math.max(0, Math.min(100, Number.isFinite(Number(values.premium_cashback_percent)) ? Number(values.premium_cashback_percent) : 5)),
+      weekly_discount_percent: Math.max(0, Math.min(100, Number.isFinite(Number(values.weekly_discount_percent)) ? Number(values.weekly_discount_percent) : 10)),
       updated_at: new Date().toISOString(),
     }
     const { error } = await supabase.from('customer_profiles').upsert(payload, { onConflict: 'user_id' })
