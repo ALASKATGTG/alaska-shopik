@@ -2553,3 +2553,7 @@ input[type="radio"] {
   .mobile-bottom-nav span { color:var(--green); }
   main { padding-bottom:78px; }
 }
+
+.modal-price-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:15px 0; }
+.modal-price-row .modal-price { margin:0; }
+.modal-old-price { color:var(--muted); font-size:13px; }
