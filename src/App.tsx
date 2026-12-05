@@ -91,6 +91,11 @@ function Storefront() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileMessage, setProfileMessage] = useState('')
   const [loyaltyPoints, setLoyaltyPoints] = useState<number | null>(null)
+  const [loyaltyHistory, setLoyaltyHistory] = useState<any[]>([])
+  const [lifetimeSpend, setLifetimeSpend] = useState(0)
+  const [birthday, setBirthday] = useState('')
+  const [waitlistLoading, setWaitlistLoading] = useState(false)
+  const [waitlistMessage, setWaitlistMessage] = useState('')
   const [customerProfile, setCustomerProfile] = useState<any>(null)
   const isPremium = Boolean(customerProfile?.premium_until && new Date(customerProfile.premium_until).getTime() > Date.now() && !customerProfile?.is_blocked)
   const accountOrdersRef = useRef<any[]>([])
@@ -110,13 +115,17 @@ function Storefront() {
   useEffect(() => {
     setProfileName(accountUser?.user_metadata?.full_name || '')
     setProfilePhone(accountUser?.user_metadata?.phone || '')
+    setBirthday(accountUser?.user_metadata?.birthday || '')
     setProfileMessage('')
     setLoyaltyPoints(null)
     setCustomerProfile(null)
     if (!accountUser?.id) return
     let alive = true
-    supabase.from('customer_loyalty').select('points').eq('user_id', accountUser.id).maybeSingle().then(({ data, error }) => {
-      if (alive && !error) setLoyaltyPoints(Number(data?.points ?? 0))
+    supabase.from('customer_loyalty').select('points, lifetime_spend').eq('user_id', accountUser.id).maybeSingle().then(({ data, error }) => {
+      if (alive && !error) { setLoyaltyPoints(Number(data?.points ?? 0)); setLifetimeSpend(Number(data?.lifetime_spend ?? 0)) }
+    })
+    supabase.from('loyalty_transactions').select('id, points_change, description, created_at').eq('user_id', accountUser.id).order('created_at', { ascending: false }).limit(8).then(({ data, error }) => {
+      if (alive && !error) setLoyaltyHistory(data ?? [])
     })
     supabase.from('customer_profiles').select('premium_until, premium_cashback_percent, weekly_discount_percent, discount_percent, is_blocked').eq('user_id', accountUser.id).maybeSingle().then(({ data, error }) => {
       if (alive && !error) setCustomerProfile(data ?? null)
@@ -294,7 +303,12 @@ function Storefront() {
   const personalDiscount = !promoApplied && accountUser
     ? Math.min(subtotal, Math.round(subtotal * Number(customerProfile?.discount_percent || 0) / 100))
     : 0
-  const discount = Math.max(promoDiscount, personalDiscount)
+  const birthdayActive = Boolean(accountUser && birthday && new Date(birthday + 'T12:00:00').getMonth() === new Date().getMonth() && new Date(birthday + 'T12:00:00').getDate() === new Date().getDate())
+  const birthdayDiscount = !promoApplied && birthdayActive ? Math.round(subtotal * 5 / 100) : 0
+  const discount = Math.max(promoDiscount, personalDiscount, birthdayDiscount)
+  const loyaltyTier = lifetimeSpend >= 100000 ? 'GOLD' : lifetimeSpend >= 30000 ? 'SILVER' : 'START'
+  const loyaltyNext = loyaltyTier === 'START' ? 30000 : loyaltyTier === 'SILVER' ? 100000 : null
+  const loyaltyProgress = loyaltyNext ? Math.min(100, lifetimeSpend / loyaltyNext * 100) : 100
   const total = Math.max(0, subtotal - discount)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -705,16 +719,19 @@ function Storefront() {
               <>
                 <h2>ЛИЧНЫЙ КАБИНЕТ.</h2>
                 <p>{accountUser.email}</p>
-                {loyaltyPoints !== null && <div className="loyalty-summary"><span>БОНУСНЫЙ СЧЁТ</span><strong>{loyaltyPoints.toLocaleString('ru-RU')} БАЛЛОВ</strong><small>Текущий бонусный баланс.</small></div>}
+                {loyaltyPoints !== null && <section className="club-card"><div className="club-card-top"><span>ALASKA CLUB / LOYALTY</span><b>{loyaltyTier}</b></div><strong>{loyaltyPoints.toLocaleString('ru-RU')} <small>БАЛЛОВ</small></strong><p>Покупок на {money(lifetimeSpend)} · {loyaltyTier === 'GOLD' ? 'Максимальный уровень достигнут' : `До ${loyaltyTier === 'START' ? 'SILVER' : 'GOLD'}: ${money(Math.max(0, (loyaltyNext || 0) - lifetimeSpend))}`}</p><div className="club-progress"><span style={{ width: `${loyaltyProgress}%` }} /></div><div className="club-levels"><span className={loyaltyTier === 'START' ? 'active' : ''}>START</span><span className={loyaltyTier === 'SILVER' ? 'active' : ''}>SILVER</span><span className={loyaltyTier === 'GOLD' ? 'active' : ''}>GOLD</span></div></section>}
+                {loyaltyHistory.length > 0 && <div className="loyalty-history"><strong>ИСТОРИЯ БОНУСОВ</strong>{loyaltyHistory.map(item => <div key={item.id}><span>{item.description || 'Операция'}</span><b className={Number(item.points_change) >= 0 ? 'positive' : 'negative'}>{Number(item.points_change) > 0 ? '+' : ''}{item.points_change}</b></div>)}</div>}
+                {birthdayActive && <p className="club-birthday-offer">С ДНЁМ РОЖДЕНИЯ! СЕГОДНЯ ДЛЯ ТЕБЯ СКИДКА 5% НА ЗАКАЗ.</p>}
                 <div className={isPremium ? 'vip-account-card active' : 'vip-account-card'}>
                   <span>ALASKA VIP MEMBERSHIP</span>
                   <strong>{customerProfile?.is_blocked ? 'АККАУНТ ОГРАНИЧЕН' : isPremium ? 'PREMIUM АКТИВЕН' : 'СТАНЬ УЧАСТНИКОМ VIP'}</strong>
                   {isPremium ? <><small>Доступ до: {new Date(customerProfile.premium_until).toLocaleDateString('ru-RU')}</small><small>Повышенный кешбэк: {Number(customerProfile.premium_cashback_percent || 5)}% · Еженедельная скидка: {Number(customerProfile.weekly_discount_percent || 10)}%</small><small>Открыт ранний доступ к закрытым товарам и VIP-промокодам.</small></> : <small>Ранний доступ к новинкам, повышенный кешбэк и закрытые еженедельные скидки. Активация после оформления подписки.</small>}
                 </div>
-                <form className="account-profile-form" onSubmit={async event => { event.preventDefault(); setProfileSaving(true); setProfileMessage(''); const { error } = await supabase.auth.updateUser({ data: { full_name: profileName.trim(), phone: profilePhone.trim() } }); setProfileSaving(false); setProfileMessage(error ? 'Не удалось сохранить данные: ' + error.message : 'Данные профиля сохранены.'); }}>
+                <form className="account-profile-form" onSubmit={async event => { event.preventDefault(); setProfileSaving(true); setProfileMessage(''); const { error } = await supabase.auth.updateUser({ data: { full_name: profileName.trim(), phone: profilePhone.trim(), birthday } }); setProfileSaving(false); setProfileMessage(error ? 'Не удалось сохранить данные: ' + error.message : 'Данные профиля сохранены.'); }}>
                   <strong>МОИ ДАННЫЕ</strong>
                   <label>Имя и фамилия<input value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={100} autoComplete="name" /></label>
                   <label>Телефон<input value={profilePhone} onChange={event => setProfilePhone(event.target.value)} maxLength={30} autoComplete="tel" /></label>
+                  <label>Дата рождения<input type="date" value={birthday} onChange={event => setBirthday(event.target.value)} /></label>
                   {profileMessage && <small className="account-message">{profileMessage}</small>}
                   <button className="primary-button" type="submit" disabled={profileSaving}>{profileSaving ? 'СОХРАНЕНИЕ...' : 'СОХРАНИТЬ ДАННЫЕ'}</button>
                 </form>
@@ -726,6 +743,7 @@ function Storefront() {
                     <p>{(Array.isArray(order.items) ? order.items : []).map((item: any) => item.name + ' × ' + item.quantity).join(', ')}</p>
                     <strong>{money(Number(order.total))}</strong>
                     <p><span>Доставка: </span>{order.delivery_method || 'уточняется'} · {order.delivery_status || 'Ожидает отправки'}</p>
+                    <div className="order-progress"><span className={order.status === 'Отменён' ? 'cancelled' : 'done'}>ПРИНЯТ</span><span className={['В обработке','Отправлен','Завершён'].includes(order.status) ? 'done' : ''}>ОБРАБОТКА</span><span className={['Отправлен','Завершён'].includes(order.status) ? 'done' : ''}>ОТПРАВЛЕН</span><span className={order.status === 'Завершён' ? 'done' : ''}>ЗАВЕРШЁН</span></div>
                     {order.tracking_number && <p>Трек-номер: <strong>{order.tracking_number}</strong></p>}
                     {order.tracking_url && <a href={order.tracking_url} target="_blank" rel="noreferrer">ОТСЛЕДИТЬ ПОСЫЛКУ ↗</a>}
                   </article>
@@ -798,6 +816,14 @@ function Storefront() {
               </p>
 
               <ProductReviews productId={selectedProduct.id} accountUser={accountUser} />
+              {selectedProduct.stockTracking && (stockFor(selectedProduct, selectedSize, selectedColor) || 0) <= 0 && <div className="restock-box"><strong>НЕТ НУЖНОГО ВАРИАНТА?</strong><p>Оставь заявку — сообщим о поступлении через поддержку магазина.</p><button type="button" className="text-link-button" disabled={waitlistLoading} onClick={async () => {
+                if (!accountUser) { setAccountMessage('Войди в аккаунт, чтобы подписаться на поступление.'); setAccountOpen(true); return }
+                setWaitlistLoading(true); setWaitlistMessage('')
+                const { data: existing } = await supabase.from('restock_requests').select('id').eq('user_id', accountUser.id).eq('product_id', selectedProduct.id).eq('size', selectedSize).eq('color', selectedColor).eq('status', 'waiting').maybeSingle()
+                if (existing) setWaitlistMessage('Ты уже подписан на этот вариант.')
+                else { const { error } = await supabase.from('restock_requests').insert({ user_id: accountUser.id, product_id: selectedProduct.id, product_name: selectedProduct.name, size: selectedSize, color: selectedColor, email: accountUser.email || '', status: 'waiting' }); setWaitlistMessage(error ? 'Не удалось сохранить заявку: ' + error.message : 'Заявка сохранена. При поступлении свяжемся с тобой.') }
+                setWaitlistLoading(false)
+              }}>{waitlistLoading ? 'ОТПРАВКА...' : 'УВЕДОМИТЬ О ПОСТУПЛЕНИИ'}</button>{waitlistMessage && <small>{waitlistMessage}</small>}</div>}
 
               <div className="option-block">
                 <span>РАЗМЕР</span>
