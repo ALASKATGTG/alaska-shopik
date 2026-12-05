@@ -483,20 +483,32 @@ function Storefront() {
         <div className="catalog-toolbar">
           <div className="category-list">
             <button
+              className={category === 'Все' && !showFavorites ? 'category active' : 'category'}
+              onClick={() => {
+                setCategory('Все')
+                setShowFavorites(false)
+              }}
+            >
+              ВСЕ ТОВАРЫ ({products.length})
+            </button>
+            {categories.map(item => (
+              <button
+                key={item}
+                className={category === item && !showFavorites ? 'category active' : 'category'}
+                onClick={() => {
+                  setCategory(item)
+                  setShowFavorites(false)
+                }}
+              >
+                {item}
+              </button>
+            ))}
+            <button
               className={showFavorites ? 'category active' : 'category'}
               onClick={() => setShowFavorites(value => !value)}
             >
               <Heart size={13} /> ИЗБРАННОЕ ({favorites.length})
             </button>
-            {categories.map(item => (
-              <button
-                key={item}
-                className={category === item ? 'category active' : 'category'}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
-            ))}
           </div>
 
           <label className="catalog-sort"><SlidersHorizontal size={15} /><span>СОРТИРОВКА</span><select value={sortOrder} onChange={event => setSortOrder(event.target.value as typeof sortOrder)}><option value="newest">Сначала новые</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option><option value="name">По названию</option></select></label>
