@@ -112,7 +112,7 @@ export default function AdminPanel() {
   const exportOrdersCsv = () => {
     const cell = (value: unknown) => {
       let text = String(value ?? '')
-      if (/^[=+@\\-]/.test(text)) text = "'" + text
+      if (['=', '+', '@', '-'].includes(text[0])) text = "'" + text
       return '"' + text.replace(/"/g, '""') + '"'
     }
     const header = [
@@ -141,7 +141,7 @@ export default function AdminPanel() {
         order.comment,
       ]
     })
-    const csv = '\\uFEFF' + [header, ...rows].map(row => row.map(cell).join(';')).join('\\r\\n')
+    const csv = String.fromCharCode(0xFEFF) + [header, ...rows].map(row => row.map(cell).join(';')).join(String.fromCharCode(13, 10))
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
