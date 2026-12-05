@@ -1077,7 +1077,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange)
   }, [])
 
-  if (route === '#/admin') return <AdminPanel />
+  if (route === '#/admin' || route.startsWith('#admin-')) return <AdminPanel />
   if (route === '#/privacy') return <LegalPages page="privacy" />
   if (route === '#/terms') return <LegalPages page="terms" />
   if (route === '#/consent') return <LegalPages page="consent" />
