@@ -2557,3 +2557,39 @@ input[type="radio"] {
 .modal-price-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:15px 0; }
 .modal-price-row .modal-price { margin:0; }
 .modal-old-price { color:var(--muted); font-size:13px; }
+
+
+/* ADMIN DASHBOARD — overview and order search */
+.admin-order-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(160px, 220px) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+}
+.admin-order-filters input,
+.admin-order-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  outline: none;
+  background: #10130f;
+  color: var(--white);
+  font-size: 11px;
+}
+.admin-order-filters input:focus,
+.admin-order-filters select:focus { border-color: var(--green); }
+.admin-order-filters > span {
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+#admin-overview { scroll-margin-top: 85px; }
+@media(max-width:650px) {
+  .admin-order-filters { grid-template-columns: 1fr 1fr; }
+  .admin-order-filters input { grid-column: 1 / -1; }
+  .admin-order-filters > span { grid-column: 1 / -1; }
+}
