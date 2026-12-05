@@ -252,7 +252,7 @@ function Storefront() {
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase())
     const matchesFavorites = !showFavorites || favorites.includes(product.id)
     return matchesCategory && matchesSearch && matchesFavorites
-  }), [category, search, showFavorites, favorites])
+  }), [products, category, search, showFavorites, favorites])
 
   const sortedProducts = useMemo(() => [...filteredProducts].sort((a, b) => {
     if (sortOrder === 'price-asc') return a.price - b.price
