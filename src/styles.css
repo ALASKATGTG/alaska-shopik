@@ -2773,3 +2773,33 @@ input[type="radio"] {
 .admin-stock-alert-row strong.is-out{color:#ff8585}
 .admin-stock-alert-row strong.is-low{color:#f0c66b}
 @media(max-width:600px){.admin-stock-alerts{padding:13px}.admin-stock-alert-heading{align-items:flex-start;flex-direction:column}.admin-stock-alert-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.admin-stock-alert-row button{grid-column:1/-1;justify-self:start}}
+
+
+/* ALASKA CLUB — customer loyalty */
+.club-card{display:grid;gap:12px;margin:18px 0;padding:19px;border:1px solid rgba(217,255,67,.35);background:linear-gradient(135deg,#171b12,#0b0d0a)}
+.club-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--green);font-size:9px;font-weight:800;letter-spacing:1.2px}
+.club-card-top b{padding:6px 9px;border:1px solid rgba(217,255,67,.35);font-size:9px}
+.club-card>strong{font:700 29px 'Space Grotesk',sans-serif;color:#f5f5f2}
+.club-card>strong small{font:700 9px inherit;color:var(--green);letter-spacing:1px}
+.club-card>p{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
+.club-progress{height:5px;overflow:hidden;background:#2a2d25}
+.club-progress span{display:block;height:100%;background:var(--green);transition:width .25s ease}
+.club-levels{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.8px}
+.club-levels .active{color:var(--green)}
+.loyalty-history{display:grid;gap:0;margin:18px 0;padding:14px;border:1px solid var(--line);background:#10130f}
+.loyalty-history>strong{margin-bottom:8px;color:var(--muted);font-size:9px;letter-spacing:1px}
+.loyalty-history>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:10px}
+.loyalty-history>div span{color:#c8ccc3}
+.loyalty-history b.positive{color:var(--green)}
+.loyalty-history b.negative{color:#ff8585}
+.club-birthday-offer{padding:12px;border:1px solid rgba(217,255,67,.35);color:var(--green);font-size:10px;line-height:1.6}
+.restock-box{display:grid;gap:8px;margin:20px 0;padding:15px;border:1px solid var(--line);background:#10130f}
+.restock-box>strong{font-size:10px;letter-spacing:1px}
+.restock-box p,.restock-box small{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
+.restock-box button{justify-self:start}
+.restock-box button:disabled{opacity:.5}
+.order-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:13px 0}
+.order-progress span{padding:8px 4px;border:1px solid var(--line);color:var(--muted);font-size:8px;font-weight:800;text-align:center;letter-spacing:.3px}
+.order-progress span.done{border-color:rgba(217,255,67,.45);color:var(--green);background:rgba(217,255,67,.04)}
+.order-progress span.cancelled{border-color:rgba(255,133,133,.4);color:#ff8585}
+#admin-restock{scroll-margin-top:85px}
