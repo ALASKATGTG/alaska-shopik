@@ -2593,3 +2593,21 @@ input[type="radio"] {
   .admin-order-filters input { grid-column: 1 / -1; }
   .admin-order-filters > span { grid-column: 1 / -1; }
 }
+
+/* ADMIN CUSTOMER DIRECTORY */
+.admin-customer-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.admin-customer-summary article{display:grid;gap:8px;padding:16px;border:1px solid var(--line);background:var(--card)}
+.admin-customer-summary span{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:1px}
+.admin-customer-summary strong{color:var(--green);font:700 clamp(18px,2.4vw,25px) 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
+.admin-customer-list{display:grid;gap:12px}
+.admin-customer-card{padding:19px;border:1px solid var(--line);background:var(--card)}
+.admin-customer-main{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.admin-customer-main h3{margin:7px 0;font:600 17px 'Space Grotesk',sans-serif}
+.admin-customer-main a{color:var(--green);font-size:11px}
+.admin-customer-main>strong{color:var(--green);font:700 18px 'Space Grotesk',sans-serif;white-space:nowrap}
+.admin-customer-meta{display:flex;flex-wrap:wrap;gap:9px 18px;margin:16px 0;padding:13px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--muted);font-size:10px}
+.admin-customer-meta b{color:var(--white)}
+.admin-customer-history summary{color:var(--green);font-size:9px;font-weight:800;letter-spacing:1px;cursor:pointer}
+.admin-customer-history-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px}
+.admin-customer-history-row b{color:var(--white);white-space:nowrap}
+@media(max-width:600px){.admin-customer-summary{gap:7px}.admin-customer-summary article{padding:11px}.admin-customer-summary span{font-size:8px}.admin-customer-card{padding:14px}.admin-customer-meta{gap:8px 12px}.admin-customer-history-row{grid-template-columns:1fr auto;gap:6px}.admin-customer-history-row b{grid-column:2}}
