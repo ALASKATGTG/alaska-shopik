@@ -2743,3 +2743,15 @@ input[type="radio"] {
   .admin-sales-chart { gap: 7px; }
   .admin-sales-column > strong { font-size: 8px; }
 }
+
+
+/* INVENTORY CONTROLS */
+.admin-stock-toggle { display:flex; align-items:center; gap:10px; }
+.admin-stock-toggle input { width:18px; height:18px; }
+.admin-stock-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0; }
+.admin-stock-cell { display:flex; flex-direction:column; gap:7px; padding:11px; border:1px solid var(--line); background:#10130f; color:#dce1d7; font-size:11px; }
+.admin-stock-cell input { width:100%; min-height:38px; padding:0 10px; }
+.stock-availability { margin:12px 0 0; color:var(--green); font-size:12px; font-weight:700; }
+.stock-cart-note { color:var(--muted); }
+.option-button:disabled { opacity:.3; cursor:not-allowed; text-decoration:line-through; }
+.modal-add:disabled { opacity:.45; cursor:not-allowed; }
