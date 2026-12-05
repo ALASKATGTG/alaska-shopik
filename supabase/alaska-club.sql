@@ -41,3 +41,18 @@ grant select, insert, update, delete on public.restock_requests to authenticated
 create index if not exists loyalty_transactions_user_created_idx
 on public.loyalty_transactions(user_id, created_at desc);
 
+
+-- Customers can view only their own bonus balance and transaction history.
+alter table public.customer_loyalty enable row level security;
+drop policy if exists "Customers read own loyalty balance" on public.customer_loyalty;
+create policy "Customers read own loyalty balance"
+on public.customer_loyalty for select to authenticated
+using (auth.uid() = user_id);
+grant select on public.customer_loyalty to authenticated;
+
+alter table public.loyalty_transactions enable row level security;
+drop policy if exists "Customers read own loyalty transactions" on public.loyalty_transactions;
+create policy "Customers read own loyalty transactions"
+on public.loyalty_transactions for select to authenticated
+using (auth.uid() = user_id);
+grant select on public.loyalty_transactions to authenticated;
