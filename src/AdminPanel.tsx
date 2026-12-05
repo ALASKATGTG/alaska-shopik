@@ -50,6 +50,8 @@ export default function AdminPanel() {
   const [preview, setPreview] = useState('')
   const [orders, setOrders] = useState<any[]>([])
   const [ordersLoading, setOrdersLoading] = useState(false)
+  const [orderSearch, setOrderSearch] = useState('')
+  const [orderStatusFilter, setOrderStatusFilter] = useState('Все')
   const [promoCodes, setPromoCodes] = useState<any[]>([])
   const [promoCode, setPromoCode] = useState('')
   const [promoType, setPromoType] = useState<'percent' | 'fixed'>('percent')
@@ -65,6 +67,23 @@ export default function AdminPanel() {
   const revenue = completedOrders.reduce((sum, order) => sum + Number(order.total || 0), 0)
   const averageOrder = completedOrders.length ? revenue / completedOrders.length : 0
   const newOrdersCount = orders.filter(order => order.status === 'Новый').length
+  const todayKey = new Date().toLocaleDateString('ru-RU')
+  const monthKey = new Date().getMonth()
+  const yearKey = new Date().getFullYear()
+  const todayOrders = orders.filter(order => new Date(order.created_at).toLocaleDateString('ru-RU') === todayKey)
+  const monthOrders = orders.filter(order => {
+    const date = new Date(order.created_at)
+    return date.getMonth() === monthKey && date.getFullYear() === yearKey
+  })
+  const todayRevenue = todayOrders.filter(order => order.status !== 'Отменён').reduce((sum, order) => sum + Number(order.total || 0), 0)
+  const monthRevenue = monthOrders.filter(order => order.status !== 'Отменён').reduce((sum, order) => sum + Number(order.total || 0), 0)
+  const filteredOrders = orders.filter(order => {
+    const query = orderSearch.trim().toLocaleLowerCase('ru')
+    const matchesQuery = !query || [order.order_number, order.customer_name, order.phone, order.city]
+      .some(value => String(value || '').toLocaleLowerCase('ru').includes(query))
+    const matchesStatus = orderStatusFilter === 'Все' || order.status === orderStatusFilter
+    return matchesQuery && matchesStatus
+  })
 
   useEffect(() => {
     let alive = true
@@ -363,9 +382,12 @@ export default function AdminPanel() {
           <article><span>ВСЕ ЗАКАЗЫ</span><strong>{orders.length}</strong><small>{nonCancelledOrders.length} без отменённых</small></article>
           <article><span>НОВЫЕ</span><strong>{newOrdersCount}</strong><small>Ожидают обработки</small></article>
           <article><span>СРЕДНИЙ ЧЕК</span><strong>{money(averageOrder)}</strong><small>По завершённым заказам</small></article>
+          <article><span>ВЫРУЧКА СЕГОДНЯ</span><strong>{money(todayRevenue)}</strong><small>{todayOrders.length} заказ(ов) за сегодня</small></article>
+          <article><span>ВЫРУЧКА ЗА МЕСЯЦ</span><strong>{money(monthRevenue)}</strong><small>{monthOrders.length} заказ(ов) в этом месяце</small></article>
         </section>
 
         <nav className="admin-section-nav" aria-label="Разделы панели">
+          <a href="#admin-overview">ОБЗОР</a>
           <a href="#admin-product-form">ТОВАРЫ</a>
           <a href="#admin-promos">ПРОМОКОДЫ <span>{promoCodes.length}</span></a>
           <a href="#admin-orders">ЗАКАЗЫ <span>{orders.length}</span></a>
@@ -465,9 +487,16 @@ export default function AdminPanel() {
             <div><span className="admin-kicker">CUSTOMER REQUESTS</span><h2>ЗАКАЗЫ ({orders.length})</h2></div>
             <button className="admin-quiet" onClick={loadOrders} disabled={ordersLoading}>{ordersLoading ? 'ЗАГРУЗКА...' : 'ОБНОВИТЬ'}</button>
           </div>
-          {ordersLoading ? <p className="admin-muted">ЗАГРУЗКА ЗАКАЗОВ...</p> : orders.length === 0 ? <p className="admin-muted">Пока нет оформленных заказов.</p> : (
+          <div className="admin-order-filters">
+            <input aria-label="Поиск заказов" value={orderSearch} onChange={event => setOrderSearch(event.target.value)} placeholder="Поиск по номеру, имени, телефону или городу" />
+            <select aria-label="Фильтр по статусу" value={orderStatusFilter} onChange={event => setOrderStatusFilter(event.target.value)}>
+              {['Все', 'Новый', 'Подтверждён', 'В обработке', 'Отправлен', 'Завершён', 'Отменён'].map(status => <option key={status}>{status}</option>)}
+            </select>
+            <span>{filteredOrders.length} из {orders.length}</span>
+          </div>
+          {ordersLoading ? <p className="admin-muted">ЗАГРУЗКА ЗАКАЗОВ...</p> : orders.length === 0 ? <p className="admin-muted">Пока нет оформленных заказов.</p> : filteredOrders.length === 0 ? <p className="admin-muted">По этому запросу заказов не найдено.</p> : (
             <div className="admin-order-list">
-              {orders.map(order => (
+              {filteredOrders.map(order => (
                 <article className="admin-order-card" key={order.id}>
                   <div className="admin-order-top">
                     <div><span className="admin-kicker">{order.order_number}</span><h3>{order.customer_name}</h3><p>{new Date(order.created_at).toLocaleString('ru-RU')}</p></div>
